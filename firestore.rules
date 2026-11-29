@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isAdmin() {
+      return isMember() && (
+        (request.auth.token.email == 'ndtwws99@gmail.com' && request.auth.token.email_verified == true)
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'member') == 'admin')
+      );
+    }
+
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function onlyTouchesSelfIn(field) {
+      let before = resource.data.get(field, []).toSet();
+      let after = request.resource.data.get(field, []).toSet();
+      return after.difference(before).hasOnly([request.auth.uid])
+          && before.difference(after).hasOnly([request.auth.uid]);
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if isMember() && request.auth.uid == userId
+                    && request.resource.data.uid == userId
+                    && (isAdmin() || !('role' in request.resource.data) || request.resource.data.role == 'member');
+      allow update: if isAdmin() || (isMember() && (
+        (request.auth.uid == userId
+          && request.resource.data.get('role', 'member') == resource.data.get('role', 'member'))
+        || (onlyChanges(['friends', 'friendRequests'])
+            && onlyTouchesSelfIn('friends')
+            && onlyTouchesSelfIn('friendRequests'))
+      ));
+      allow delete: if isAdmin();
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if isMember() && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && (
+        resource.data.authorUid == request.auth.uid
+        || onlyChanges(['reactions', 'comments'])
+        || (onlyChanges(['savedBy']) && onlyTouchesSelfIn('savedBy'))
+        || (onlyChanges(['sharesCount'])
+            && request.resource.data.sharesCount is int
+            && request.resource.data.sharesCount >= resource.data.get('sharesCount', 0))
+      ));
+      allow delete: if isAdmin() || (isMember() && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /stories/{storyId} {
+      allow read: if signedIn();
+      allow create: if isMember() && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && (
+        resource.data.authorUid == request.auth.uid
+        || (onlyChanges(['likes']) && onlyTouchesSelfIn('likes'))
+        || onlyChanges(['reactions'])
+        || onlyChanges(['likes', 'reactions'])
+        || (onlyChanges(['savedBy']) && onlyTouchesSelfIn('savedBy'))
+        || (onlyChanges(['sharesCount'])
+            && request.resource.data.sharesCount is int
+            && request.resource.data.sharesCount >= resource.data.get('sharesCount', 0))
+        || onlyChanges(['replies'])
+      ));
+      allow delete: if isAdmin() || (isMember() && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /groups/{groupId} {
+      allow read: if signedIn();
+      allow create: if isMember() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && (
+        resource.data.ownerUid == request.auth.uid
+        || (onlyChanges(['pendingMembers']) && onlyTouchesSelfIn('pendingMembers'))
+        || (onlyChanges(['members']) && onlyTouchesSelfIn('members') && (
+             resource.data.get('privacy', 'private') == 'public'
+             || request.resource.data.get('members', []).toSet().difference(resource.data.get('members', []).toSet()).size() == 0
+           ))
+      ));
+      allow delete: if isAdmin() || (isMember() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    match /pages/{pageId} {
+      allow read: if signedIn();
+      allow create: if isMember() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && (
+        resource.data.ownerUid == request.auth.uid
+        || (onlyChanges(['followers']) && onlyTouchesSelfIn('followers'))
+      ));
+      allow delete: if isAdmin() || (isMember() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isAdmin() || (isMember() && resource.data.toUid == request.auth.uid);
+      allow create: if isMember() && request.resource.data.fromUid == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && resource.data.toUid == request.auth.uid
+                    && onlyChanges(['read']));
+      allow delete: if isAdmin() || (isMember() && resource.data.toUid == request.auth.uid);
+    }
+
+    match /messages/{chatId}/items/{msgId} {
+      allow read: if isAdmin() || (isMember() && request.auth.uid in chatId.split('_'));
+      allow create: if isMember() && request.auth.uid in chatId.split('_')
+                    && request.resource.data.senderUid == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && request.auth.uid in chatId.split('_')
+                    && onlyChanges(['reactions']));
+      allow delete: if isAdmin() || (isMember() && request.auth.uid in chatId.split('_')
+                    && resource.data.senderUid == request.auth.uid);
+    }
+
+    match /settings/{docId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /stats/{docId} {
+      allow read: if true;
+      allow create, update: if signedIn();
+      allow delete: if isAdmin();
+    }
+  }
+}

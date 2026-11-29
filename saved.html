@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Twin</title>
+  <meta name="description" content="Twin — Mạng xã hội kết nối bạn bè, chia sẻ khoảnh khắc, nhóm, trang và nhắn tin thời gian thực." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='ig' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23feda75'/%3E%3Cstop offset='25%25' stop-color='%23fa7e1e'/%3E%3Cstop offset='52%25' stop-color='%23d62976'/%3E%3Cstop offset='78%25' stop-color='%23962fbf'/%3E%3Cstop offset='100%25' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23ig)'/%3E%3Cellipse cx='25' cy='15' rx='15' ry='7' fill='%23ffffff' opacity='.22'/%3E%3Cpath d='M18.5 21.5h27v6.6h-9.7v19.4h-7.6V28.1h-9.7z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/twin.css" />
+  <link rel="stylesheet" href="./assets/css/android17.css" />
+  <link rel="modulepreload" href="./assets/js/firebase-service.js" />
+  <link rel="modulepreload" href="./assets/js/layout.js" />
+  <link rel="modulepreload" href="./assets/js/post-ui.js" />
+</head>
+<body class="">
+  <header id="twin-header" class="twin-header"></header>
+
+  <main id="saved-main" class="twin-main" style="max-width:680px;">
+    <div class="twin-page-head">
+      <h1>Đã lưu</h1>
+      <div class="twin-seg-tabs" id="saved-tabs" role="tablist">
+        <button type="button" class="twin-seg-tab active" data-tab="posts" role="tab" aria-selected="true">Bài viết <span id="saved-posts-count" class="twin-tabular">0</span></button>
+        <button type="button" class="twin-seg-tab" data-tab="stories" role="tab" aria-selected="false">Tin ngắn <span id="saved-stories-count" class="twin-tabular">0</span></button>
+      </div>
+    </div>
+    <div id="saved-posts-list"></div>
+    <div id="saved-stories-list" style="display:none;"></div>
+  </main>
+
+  <script type="module">
+    import { initTwinPage } from "./assets/js/layout.js";
+    import { renderPostList } from "./assets/js/post-ui.js";
+    import {
+      db,
+      doc,
+      collection,
+      onSnapshot,
+      updateDoc,
+      arrayRemove,
+      isGuestUser,
+      getStoryBgCss,
+      getVideoPosterUrl,
+      renderAdminIconHtml,
+      DEFAULT_AVATAR,
+      escapeHtml,
+      formatTime,
+      showToast,
+      friendlyError
+    } from "./assets/js/firebase-service.js";
+
+    initTwinPage({
+      requireAuth: true,
+      onReady: (me) => {
+        if (!me) return;
+        const mainEl = document.getElementById("saved-main");
+
+        if (isGuestUser(me)) {
+          mainEl.innerHTML = `
+            <section class="twin-card twin-guest-gate">
+              <div class="twin-guest-gate-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h11A1.5 1.5 0 0 1 19 5.5v15l-7-4-7 4v-15A1.5 1.5 0 0 1 6.5 4Z"/></svg>
+              </div>
+              <h2>Chế độ Khách không hỗ trợ lưu nội dung</h2>
+              <p class="twin-post-meta">Đăng nhập tài khoản Twin để lưu bài viết và tin ngắn yêu thích của bạn.</p>
+              <a href="./login.html" class="twin-btn twin-btn-primary">Đăng nhập ngay</a>
+            </section>
+          `;
+          return;
+        }
+
+        let activeTab = "posts";
+        let savedIds = me.savedPosts || [];
+        let savedStoryIds = me.savedStories || [];
+        let postsMap = [];
+        let storiesMap = [];
+        let userLoaded = false;
+        let postsLoaded = false;
+        let storiesLoaded = false;
+
+        const postsBox = document.getElementById("saved-posts-list");
+        const storiesBox = document.getElementById("saved-stories-list");
+
+        document.querySelectorAll("#saved-tabs .twin-seg-tab").forEach((btn) => {
+          btn.onclick = () => {
+            activeTab = btn.dataset.tab;
+            document.querySelectorAll("#saved-tabs .twin-seg-tab").forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle("active", active);
+              b.setAttribute("aria-selected", active ? "true" : "false");
+            });
+            postsBox.style.display = activeTab === "posts" ? "block" : "none";
+            storiesBox.style.display = activeTab === "stories" ? "block" : "none";
+          };
+        });
+
+        const drawPosts = () => {
+          if (!userLoaded || !postsLoaded) return;
+          const order = new Map(savedIds.map((id, i) => [id, i]));
+          const list = postsMap
+            .filter((p) => order.has(p.id))
+            .sort((a, b) => order.get(b.id) - order.get(a.id));
+          document.getElementById("saved-posts-count").textContent = String(list.length);
+          renderPostList(
+            postsBox,
+            list,
+            { ...me, savedPosts: savedIds },
+            '<div class="twin-card" style="color:var(--text-3);text-align:center;padding:32px;">Bạn chưa lưu bài viết nào.</div>'
+          );
+        };
+
+        const drawStories = () => {
+          if (!userLoaded || !storiesLoaded) return;
+          const order = new Map(savedStoryIds.map((id, i) => [id, i]));
+          const list = storiesMap
+            .filter((s) => order.has(s.id) || (Array.isArray(s.savedBy) && s.savedBy.includes(me.uid)))
+            .sort((a, b) => (order.get(b.id) ?? -1) - (order.get(a.id) ?? -1));
+          document.getElementById("saved-stories-count").textContent = String(list.length);
+
+          if (!list.length) {
+            storiesBox.innerHTML = '<div class="twin-card" style="color:var(--text-3);text-align:center;padding:32px;">Bạn chưa lưu tin ngắn nào.</div>';
+            return;
+          }
+
+          storiesBox.innerHTML = '<div class="twin-card twin-friends-list-card"><div class="twin-friends-list" id="saved-stories-rows"></div></div>';
+          const rowsEl = document.getElementById("saved-stories-rows");
+          list.forEach((s) => {
+            const isVid = Boolean(s.type === "video" || s.videoUrl);
+            const isText = !isVid && (s.type === "text" || (!s.imageUrl && s.text));
+            const thumb = isVid
+              ? `<img class="twin-saved-story-thumb" src="${escapeHtml(s.videoPoster || getVideoPosterUrl(s.videoUrl) || DEFAULT_AVATAR)}" alt="" />`
+              : isText
+                ? `<div class="twin-saved-story-thumb" style="background:${getStoryBgCss(s.bgId || s.bgCss)};display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;padding:4px;text-align:center;">Tin</div>`
+                : `<img class="twin-saved-story-thumb" src="${escapeHtml(s.imageUrl)}" alt="" />`;
+            const openHref = isVid ? `./reels.html?id=${encodeURIComponent(s.id)}` : `./index.html?story=${encodeURIComponent(s.id)}`;
+            const likesCount = Array.isArray(s.likes) ? s.likes.length : 0;
+            const sharesCount = Number(s.sharesCount) || 0;
+            const savesCount = Array.isArray(s.savedBy) ? s.savedBy.length : 0;
+
+            const row = document.createElement("div");
+            row.className = "twin-friend-row";
+            row.innerHTML = `
+              <a href="${openHref}" style="flex-shrink:0;">${thumb}</a>
+              <div class="twin-friend-info">
+                <a href="${openHref}" class="twin-name-with-badge twin-friend-name">
+                  <span>${escapeHtml(s.authorName || "Thành viên Twin")}</span>${renderAdminIconHtml(s.authorUid)}
+                </a>
+                <div class="twin-post-meta" style="margin-top:2px;">
+                  ${escapeHtml((s.caption || s.text || (isVid ? "Tin video ngắn" : "Tin ảnh")).slice(0, 70))}
+                </div>
+                <div class="twin-post-meta twin-tabular" style="font-size:12px;margin-top:2px;">
+                  ${escapeHtml(formatTime(s.createdAt))} · ${likesCount} tim · ${sharesCount} chia sẻ · ${savesCount} lượt lưu
+                </div>
+              </div>
+              <div class="twin-friend-row-actions">
+                <a href="${openHref}" class="twin-btn twin-btn-primary twin-btn-sm">Xem tin</a>
+                <button type="button" class="twin-btn twin-btn-secondary twin-btn-sm btn-unsave-story">Bỏ lưu</button>
+              </div>
+            `;
+            row.querySelector(".btn-unsave-story").onclick = async () => {
+              try {
+                await updateDoc(doc(db, "stories", s.id), { savedBy: arrayRemove(me.uid) });
+                await updateDoc(doc(db, "users", me.uid), { savedStories: arrayRemove(s.id) });
+                showToast("Đã bỏ lưu tin.");
+              } catch (err) {
+                showToast(friendlyError(err));
+              }
+            };
+            rowsEl.appendChild(row);
+          });
+        };
+
+        onSnapshot(doc(db, "users", me.uid), (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            savedIds = d.savedPosts || [];
+            savedStoryIds = d.savedStories || [];
+          }
+          userLoaded = true;
+          drawPosts();
+          drawStories();
+        }, (err) => showToast(friendlyError(err)));
+
+        onSnapshot(collection(db, "posts"), (snap) => {
+          postsMap = [];
+          snap.forEach((d) => postsMap.push({ id: d.id, ...d.data() }));
+          postsLoaded = true;
+          drawPosts();
+        }, (err) => showToast(friendlyError(err)));
+
+        onSnapshot(collection(db, "stories"), (snap) => {
+          storiesMap = [];
+          snap.forEach((d) => storiesMap.push({ id: d.id, ...d.data() }));
+          storiesLoaded = true;
+          drawStories();
+        }, () => {
+          storiesLoaded = true;
+          drawStories();
+        });
+      }
+    });
+  </script>
+</body>
+</html>

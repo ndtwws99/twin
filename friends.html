@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Twin</title>
+  <meta name="description" content="Twin — Mạng xã hội kết nối bạn bè, chia sẻ khoảnh khắc, nhóm, trang và nhắn tin thời gian thực." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='ig' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23feda75'/%3E%3Cstop offset='25%25' stop-color='%23fa7e1e'/%3E%3Cstop offset='52%25' stop-color='%23d62976'/%3E%3Cstop offset='78%25' stop-color='%23962fbf'/%3E%3Cstop offset='100%25' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23ig)'/%3E%3Cellipse cx='25' cy='15' rx='15' ry='7' fill='%23ffffff' opacity='.22'/%3E%3Cpath d='M18.5 21.5h27v6.6h-9.7v19.4h-7.6V28.1h-9.7z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/twin.css" />
+  <link rel="stylesheet" href="./assets/css/android17.css" />
+  <link rel="modulepreload" href="./assets/js/firebase-service.js" />
+  <link rel="modulepreload" href="./assets/js/layout.js" />
+</head>
+<body class="">
+  <header id="twin-header" class="twin-header"></header>
+
+  <main id="friends-main" class="twin-main twin-friends-main">
+    <section class="twin-friends-panel" aria-label="Danh sách bạn bè">
+      <div class="twin-friends-head">
+        <h1 class="twin-friends-title">Bạn bè</h1>
+        <label class="twin-friends-searchbox" aria-label="Tìm kiếm bạn bè">
+          <svg class="twin-friends-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <path d="m20 20-3.8-3.8"></path>
+          </svg>
+          <input id="friends-search" class="twin-friends-search-input" type="search" placeholder="Tìm kiếm" autocomplete="off" />
+        </label>
+      </div>
+
+      <nav class="twin-friends-tabs" role="tablist" aria-label="Danh mục bạn bè">
+        <button type="button" class="twin-friends-tab active" data-tab="friends" role="tab" aria-selected="true">
+          <span>Tất cả bạn bè</span>
+        </button>
+        <button type="button" class="twin-friends-tab" data-tab="requests" role="tab" aria-selected="false">
+          <span>Lời mời</span>
+          <span id="tab-count-requests" class="twin-friends-tab-count twin-tabular" style="display:none;">0</span>
+        </button>
+        <button type="button" class="twin-friends-tab" data-tab="suggestions" role="tab" aria-selected="false">
+          <span>Gợi ý</span>
+        </button>
+      </nav>
+
+      <div id="friends-list-body" class="twin-friends-grid">
+        <div class="twin-friends-empty">Đang tải danh sách bạn bè...</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initTwinPage, openTwinChat } from "./assets/js/layout.js";
+    import {
+      db,
+      doc,
+      collection,
+      onSnapshot,
+      updateDoc,
+      arrayUnion,
+      arrayRemove,
+      pushNotification,
+      renderAdminIconHtml,
+      getUserPresence,
+      isGuestUser,
+      unfriendUser,
+      twinConfirm,
+      DEFAULT_AVATAR,
+      escapeHtml,
+      showToast,
+      friendlyError
+    } from "./assets/js/firebase-service.js";
+
+    const ICONS = {
+      dots: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
+      chat: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-4.8A8.5 8.5 0 1 1 21 11.5Z"/></svg>`,
+      user: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M4.5 19.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>`,
+      unfriend: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="22" y2="13"/><line x1="22" y1="8" x2="17" y2="13"/></svg>`
+    };
+
+    async function run(fn) {
+      try {
+        await fn();
+      } catch (err) {
+        console.error(err);
+        showToast(friendlyError(err));
+      }
+    }
+
+    initTwinPage({
+      requireAuth: true,
+      onReady: (me) => {
+        if (!me) return;
+        const mainEl = document.getElementById("friends-main");
+
+        if (isGuestUser(me)) {
+          mainEl.innerHTML = `
+            <section class="twin-card twin-guest-gate">
+              <div class="twin-guest-gate-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.5 14.3c2.1.4 3.8 1.9 4.4 4.7"/></svg>
+              </div>
+              <h2>Tính năng Bạn bè yêu cầu tài khoản Twin</h2>
+              <p class="twin-post-meta">Chế độ Khách không hỗ trợ kết bạn, quản lý danh sách bạn bè hoặc nhắn tin trực tiếp.</p>
+              <a href="./login.html" class="twin-btn twin-btn-primary">Đăng nhập / Tạo tài khoản</a>
+            </section>
+          `;
+          return;
+        }
+
+        let latestMe = me;
+        let allOthers = [];
+        let activeTab = "friends";
+        let searchQuery = "";
+
+        const listBody = document.getElementById("friends-list-body");
+        const searchInput = document.getElementById("friends-search");
+        const reqCountEl = document.getElementById("tab-count-requests");
+
+        function closeAllMenus() {
+          listBody.querySelectorAll(".twin-fr-card.menu-open").forEach((c) => {
+            c.classList.remove("menu-open");
+            c.querySelector(".twin-fr-more-btn")?.setAttribute("aria-expanded", "false");
+          });
+        }
+
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".twin-fr-menu-wrap")) closeAllMenus();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeAllMenus();
+        });
+
+        function sortByPresence(list) {
+          return [...list].sort((a, b) => {
+            const pa = getUserPresence(a);
+            const pb = getUserPresence(b);
+            if (pb.online !== pa.online) return pb.online ? 1 : -1;
+            const timeDiff = (pb.lastActiveMs || 0) - (pa.lastActiveMs || 0);
+            if (timeDiff !== 0) return timeDiff;
+            return (a.name || "").localeCompare(b.name || "", "vi");
+          });
+        }
+
+        function getMutualFriendsCount(u) {
+          const myFriends = Array.isArray(latestMe?.friends) ? latestMe.friends : [];
+          const theirFriends = Array.isArray(u?.friends) ? u.friends : [];
+          if (!myFriends.length || !theirFriends.length) return 0;
+          const mySet = new Set(myFriends);
+          let count = 0;
+          for (const fid of theirFriends) {
+            if (fid && fid !== me.uid && fid !== u.uid && mySet.has(fid)) {
+              count += 1;
+            }
+          }
+          return count;
+        }
+
+        function renderPresenceDotHtml(u) {
+          const p = getUserPresence(u);
+          if (p.hidden) return "";
+          if (p.online) {
+            return `<span class="twin-fr-presence-dot is-online" title="Đang hoạt động" aria-label="Đang hoạt động"></span>`;
+          }
+          const tip = p.agoText ? `Hoạt động ${p.agoText}` : "Ngoại tuyến";
+          return `<span class="twin-fr-presence-dot is-offline" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"></span>`;
+        }
+
+        function renderList() {
+          const reqIds = Array.isArray(latestMe.friendRequests) ? latestMe.friendRequests : [];
+          const friendIds = Array.isArray(latestMe.friends) ? latestMe.friends : [];
+
+          const reqUsers = sortByPresence(allOthers.filter((u) => reqIds.includes(u.uid)));
+          const frUsers = sortByPresence(allOthers.filter((u) => friendIds.includes(u.uid)));
+          const sugUsers = sortByPresence(
+            allOthers.filter((u) => !reqIds.includes(u.uid) && !friendIds.includes(u.uid))
+          );
+
+          if (reqCountEl) {
+            reqCountEl.textContent = String(reqUsers.length);
+            reqCountEl.style.display = reqUsers.length > 0 ? "inline" : "none";
+          }
+
+          const q = searchQuery.trim().toLowerCase();
+          let source = activeTab === "friends" ? frUsers : activeTab === "requests" ? reqUsers : sugUsers;
+          if (q) {
+            source = source.filter((u) => (u.name || "").toLowerCase().includes(q));
+          }
+
+          listBody.innerHTML = "";
+          if (!source.length) {
+            const emptyMsg = q
+              ? "Không tìm thấy người dùng phù hợp."
+              : activeTab === "friends"
+                ? "Chưa có bạn bè. Hãy gửi lời mời ở mục Gợi ý."
+                : activeTab === "requests"
+                  ? "Không có lời mời kết bạn nào."
+                  : "Không còn gợi ý kết bạn mới.";
+            listBody.innerHTML = `<div class="twin-friends-empty">${escapeHtml(emptyMsg)}</div>`;
+            return;
+          }
+
+          source.forEach((u) => {
+            const card = document.createElement("article");
+            card.className = "twin-fr-card";
+
+            const mutualCount = getMutualFriendsCount(u);
+            const profileHref = `./profile.html?uid=${encodeURIComponent(u.uid)}`;
+
+            let trailingHtml = "";
+            if (activeTab === "friends") {
+              trailingHtml = `
+                <div class="twin-fr-menu-wrap">
+                  <button type="button" class="twin-fr-more-btn" aria-haspopup="menu" aria-expanded="false" title="Tùy chọn" aria-label="Tùy chọn cho ${escapeHtml(u.name || "bạn bè")}">
+                    ${ICONS.dots}
+                  </button>
+                  <div class="twin-fr-menu" role="menu">
+                    <button type="button" class="twin-fr-menu-item btn-quick-chat" role="menuitem">
+                      ${ICONS.chat}
+                      <span>Nhắn tin</span>
+                    </button>
+                    <a href="${profileHref}" class="twin-fr-menu-item" role="menuitem">
+                      ${ICONS.user}
+                      <span>Xem trang cá nhân</span>
+                    </a>
+                    <button type="button" class="twin-fr-menu-item is-danger btn-unfriend" role="menuitem">
+                      ${ICONS.unfriend}
+                      <span>Hủy kết bạn</span>
+                    </button>
+                  </div>
+                </div>
+              `;
+            } else if (activeTab === "requests") {
+              trailingHtml = `
+                <div class="twin-fr-inline-actions">
+                  <button type="button" class="twin-btn twin-btn-primary twin-btn-sm btn-accept">Xác nhận</button>
+                  <button type="button" class="twin-btn twin-btn-secondary twin-btn-sm btn-decline">Xóa</button>
+                </div>
+              `;
+            } else {
+              const sent = (u.friendRequests || []).includes(me.uid);
+              trailingHtml = `
+                <div class="twin-fr-inline-actions">
+                  <button type="button" class="twin-btn ${sent ? "twin-btn-secondary" : "twin-btn-primary"} twin-btn-sm btn-add">${sent ? "Hủy lời mời" : "Thêm bạn bè"}</button>
+                </div>
+              `;
+            }
+
+            card.innerHTML = `
+              <a href="${profileHref}" class="twin-fr-avatar-wrap" title="Xem trang cá nhân">
+                <img class="twin-fr-avatar" src="${escapeHtml(u.avatar || DEFAULT_AVATAR)}" alt="${escapeHtml(u.name || "Ảnh đại diện")}" loading="lazy" referrerpolicy="no-referrer" />
+                ${renderPresenceDotHtml(u)}
+              </a>
+              <div class="twin-fr-info">
+                <a href="${profileHref}" class="twin-fr-name twin-name-with-badge">
+                  <span>${escapeHtml(u.name || "Thành viên Twin")}</span>${renderAdminIconHtml(u)}
+                </a>
+                ${mutualCount > 0 ? `<div class="twin-fr-mutual twin-tabular">${mutualCount} bạn chung</div>` : ""}
+              </div>
+              ${trailingHtml}
+            `;
+
+            if (activeTab === "friends") {
+              const moreBtn = card.querySelector(".twin-fr-more-btn");
+              moreBtn.onclick = (e) => {
+                e.stopPropagation();
+                const willOpen = !card.classList.contains("menu-open");
+                closeAllMenus();
+                if (willOpen) {
+                  card.classList.add("menu-open");
+                  moreBtn.setAttribute("aria-expanded", "true");
+                }
+              };
+              card.querySelector(".btn-quick-chat").onclick = (e) => {
+                e.stopPropagation();
+                closeAllMenus();
+                openTwinChat(u);
+              };
+              card.querySelector(".btn-unfriend").onclick = async (e) => {
+                e.stopPropagation();
+                closeAllMenus();
+                const ok = await twinConfirm({
+                  title: "Hủy kết bạn",
+                  message: `Bạn có chắc muốn hủy kết bạn với ${u.name || "người này"}?`,
+                  confirmText: "Hủy kết bạn"
+                });
+                if (!ok) return;
+                run(async () => {
+                  await unfriendUser(me.uid, u.uid);
+                  showToast(`Đã hủy kết bạn với ${u.name || "người dùng"}.`);
+                });
+              };
+            } else if (activeTab === "requests") {
+              card.querySelector(".btn-accept").onclick = () =>
+                run(async () => {
+                  await updateDoc(doc(db, "users", me.uid), {
+                    friendRequests: arrayRemove(u.uid),
+                    friends: arrayUnion(u.uid)
+                  });
+                  await updateDoc(doc(db, "users", u.uid), {
+                    friends: arrayUnion(me.uid),
+                    friendRequests: arrayRemove(me.uid)
+                  });
+                  showToast(`Bạn và ${u.name} đã là bạn bè!`);
+                  pushNotification(u.uid, {
+                    fromUid: me.uid,
+                    fromName: latestMe.name,
+                    fromAvatar: latestMe.avatar,
+                    text: "đã chấp nhận lời mời kết bạn.",
+                    link: `./profile.html?uid=${encodeURIComponent(me.uid)}`
+                  }).catch(() => {});
+                });
+              card.querySelector(".btn-decline").onclick = () =>
+                run(() => updateDoc(doc(db, "users", me.uid), { friendRequests: arrayRemove(u.uid) }));
+            } else {
+              const sent = (u.friendRequests || []).includes(me.uid);
+              card.querySelector(".btn-add").onclick = () =>
+                run(async () => {
+                  if (sent) {
+                    await updateDoc(doc(db, "users", u.uid), { friendRequests: arrayRemove(me.uid) });
+                    showToast("Đã hủy lời mời.");
+                    return;
+                  }
+                  await updateDoc(doc(db, "users", u.uid), { friendRequests: arrayUnion(me.uid) });
+                  showToast(`Đã gửi lời mời tới ${u.name}!`);
+                  pushNotification(u.uid, {
+                    fromUid: me.uid,
+                    fromName: latestMe.name,
+                    fromAvatar: latestMe.avatar,
+                    text: "đã gửi lời mời kết bạn.",
+                    link: "./friends.html"
+                  }).catch(() => {});
+                });
+            }
+
+            listBody.appendChild(card);
+          });
+        }
+
+        document.querySelectorAll(".twin-friends-tab[data-tab]").forEach((btn) => {
+          btn.onclick = () => {
+            activeTab = btn.dataset.tab;
+            document.querySelectorAll(".twin-friends-tab[data-tab]").forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle("active", active);
+              b.setAttribute("aria-selected", active ? "true" : "false");
+            });
+            renderList();
+          };
+        });
+
+        searchInput.addEventListener("input", () => {
+          searchQuery = searchInput.value;
+          renderList();
+        });
+
+        onSnapshot(
+          collection(db, "users"),
+          (snap) => {
+            const all = [];
+            snap.forEach((d) => {
+              const u = d.data();
+              if (u.uid === me.uid) latestMe = u;
+              else all.push(u);
+            });
+            allOthers = all;
+            renderList();
+          },
+          (err) => showToast(friendlyError(err))
+        );
+
+        window.addEventListener("twin:presence-sync", () => {
+          if (allOthers.length) renderList();
+        });
+
+        setInterval(() => {
+          if (allOthers.length) renderList();
+        }, 30 * 1000);
+      }
+    });
+  </script>
+</body>
+</html>

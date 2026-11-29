@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Twin</title>
+  <meta name="description" content="Twin — Mạng xã hội kết nối bạn bè, chia sẻ khoảnh khắc, nhóm, trang và nhắn tin thời gian thực." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='ig' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23feda75'/%3E%3Cstop offset='25%25' stop-color='%23fa7e1e'/%3E%3Cstop offset='52%25' stop-color='%23d62976'/%3E%3Cstop offset='78%25' stop-color='%23962fbf'/%3E%3Cstop offset='100%25' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23ig)'/%3E%3Cellipse cx='25' cy='15' rx='15' ry='7' fill='%23ffffff' opacity='.22'/%3E%3Cpath d='M18.5 21.5h27v6.6h-9.7v19.4h-7.6V28.1h-9.7z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/twin.css" />
+  <link rel="stylesheet" href="./assets/css/android17.css" />
+  <link rel="modulepreload" href="./assets/js/firebase-service.js" />
+  <link rel="modulepreload" href="./assets/js/layout.js" />
+  <link rel="modulepreload" href="./assets/js/post-ui.js" />
+</head>
+<body class="">
+  <header id="twin-header" class="twin-header"></header>
+
+  <main class="twin-main" style="max-width:1080px;">
+    <div class="twin-page-head">
+      <div>
+        <h1>Nhóm</h1>
+        <p class="twin-post-meta" style="font-size:13.5px;">Tham gia nhóm công khai hoặc riêng tư, tùy chọn quyền đăng bài (mọi thành viên hoặc chỉ trưởng nhóm).</p>
+      </div>
+      <button id="btn-open-create-group" class="twin-btn twin-btn-primary">Tạo nhóm mới</button>
+    </div>
+
+    <section id="group-approvals-card" class="twin-card" style="display:none;">
+      <h2 style="font-size:17px;margin-bottom:12px;">Yêu cầu chờ phê duyệt (Bạn là người tạo nhóm)</h2>
+      <div id="group-approvals-list"></div>
+    </section>
+
+    <div id="groups-grid" class="twin-cards-grid"></div>
+
+    <section id="group-detail-section" style="display:none;margin-top:24px;">
+      <div class="twin-card" style="padding:0;overflow:hidden;">
+        <div class="twin-entity-hero-cover" id="gd-cover-wrap">
+          <img id="gd-cover-img" alt="Ảnh bìa nhóm" style="display:none;" />
+          <div class="twin-entity-hero-actions" id="gd-cover-controls" style="display:none;">
+            <label class="twin-cover-glass-btn" style="cursor:pointer;">
+              <span id="gd-cover-btn-text">Thêm / Đổi ảnh bìa</span>
+              <input id="gd-cover-input" type="file" accept="image/*" hidden />
+            </label>
+            <button type="button" id="gd-cover-remove" class="twin-cover-glass-btn" style="display:none;">Gỡ bìa</button>
+          </div>
+        </div>
+        <div style="padding:16px 18px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h2 id="gd-name" style="font-size:20px;"></h2>
+                <span id="gd-privacy-pill" class="twin-privacy-pill"></span>
+              </div>
+              <p id="gd-desc" class="twin-post-meta" style="margin-top:4px;"></p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="gd-manage-btn" class="twin-btn twin-btn-primary twin-btn-sm" style="display:none;">Quản lý nhóm</button>
+              <button id="gd-close" class="twin-btn twin-btn-secondary twin-btn-sm">Đóng</button>
+            </div>
+          </div>
+          <div id="gd-composer" style="margin-top:14px;"></div>
+          <div id="gd-composer-note" class="twin-post-meta" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2);">Chỉ trưởng nhóm mới có quyền đăng bài trong nhóm này.</div>
+        </div>
+      </div>
+      <div class="twin-profile-tabs-wrap" style="margin:12px 0;">
+        <div class="twin-seg-tabs twin-group-tabs" role="tablist" aria-label="Mục trong nhóm">
+          <button type="button" class="twin-seg-tab active" data-gdtab="posts" role="tab" aria-selected="true">Bài viết <span id="gdtab-posts-count" class="twin-tab-badge">0</span></button>
+          <button type="button" class="twin-seg-tab" data-gdtab="photos" role="tab" aria-selected="false">Album ảnh <span id="gdtab-photos-count" class="twin-tab-badge">0</span></button>
+          <button type="button" class="twin-seg-tab" data-gdtab="videos" role="tab" aria-selected="false">Video <span id="gdtab-videos-count" class="twin-tab-badge">0</span></button>
+        </div>
+      </div>
+      <div id="gd-posts"></div>
+      <div id="gd-photos" style="display:none;"></div>
+      <div id="gd-videos" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- Modal Tạo Nhóm -->
+  <div class="twin-modal-backdrop" id="group-modal">
+    <div class="twin-modal">
+      <h2 style="margin-bottom:14px;font-size:19px;">Tạo nhóm mới</h2>
+      <form id="create-group-form" style="display:flex;flex-direction:column;gap:12px;">
+        <input id="cg-name" class="twin-input" placeholder="Tên nhóm" required />
+        <textarea id="cg-desc" class="twin-textarea" placeholder="Mô tả ngắn về nhóm..."></textarea>
+        <div class="twin-form-grid-2">
+          <div>
+            <label class="twin-field-label" for="cg-privacy">Quyền riêng tư</label>
+            <select id="cg-privacy" class="twin-select">
+              <option value="public">Công khai · Ai cũng xem &amp; tham gia</option>
+              <option value="private">Riêng tư · Cần chủ nhóm duyệt</option>
+            </select>
+          </div>
+          <div>
+            <label class="twin-field-label" for="cg-max-members">Giới hạn thành viên</label>
+            <input id="cg-max-members" class="twin-input" type="number" min="0" max="10000" placeholder="0 = Không giới hạn" />
+          </div>
+        </div>
+        <div>
+          <label class="twin-field-label" for="cg-post-perm">Quyền đăng bài trong nhóm</label>
+          <select id="cg-post-perm" class="twin-select">
+            <option value="members">Tất cả thành viên trong nhóm</option>
+            <option value="owner">Chỉ trưởng nhóm được đăng bài</option>
+          </select>
+        </div>
+        <label class="twin-btn twin-btn-secondary twin-btn-sm" style="cursor:pointer;">
+          <span id="cg-cover-label">Chọn ảnh bìa nhóm (tùy chọn)</span>
+          <input id="cg-cover" type="file" accept="image/*" hidden />
+        </label>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button type="button" id="cg-cancel" class="twin-btn twin-btn-secondary">Hủy</button>
+          <button type="submit" class="twin-btn twin-btn-primary">Tạo nhóm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Quản Lý Nhóm (Cài đặt + Thành viên + Duyệt yêu cầu) -->
+  <div class="twin-modal-backdrop" id="group-manage-modal">
+    <div class="twin-modal" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="font-size:19px;">Quản lý nhóm</h2>
+        <button type="button" id="gm-close" class="twin-icon-btn" style="width:32px;height:32px;" aria-label="Đóng">✕</button>
+      </div>
+
+      <form id="gm-settings-form" style="display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+        <input id="gm-name" class="twin-input" placeholder="Tên nhóm" required />
+        <textarea id="gm-desc" class="twin-textarea" rows="2" placeholder="Mô tả nhóm..."></textarea>
+        <div class="twin-form-grid-2">
+          <div>
+            <label class="twin-field-label" for="gm-privacy">Chế độ nhóm</label>
+            <select id="gm-privacy" class="twin-select">
+              <option value="public">Công khai</option>
+              <option value="private">Riêng tư</option>
+            </select>
+          </div>
+          <div>
+            <label class="twin-field-label" for="gm-max-members">Số thành viên tối đa (0 = không giới hạn)</label>
+            <input id="gm-max-members" class="twin-input" type="number" min="0" max="10000" />
+          </div>
+        </div>
+        <div>
+          <label class="twin-field-label" for="gm-post-perm">Quyền đăng bài</label>
+          <select id="gm-post-perm" class="twin-select">
+            <option value="members">Tất cả thành viên trong nhóm</option>
+            <option value="owner">Chỉ trưởng nhóm được đăng bài</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" id="gm-save-btn" class="twin-btn twin-btn-primary twin-btn-sm">Lưu cài đặt nhóm</button>
+        </div>
+      </form>
+
+      <div id="gm-pending-wrap" style="display:none;padding:12px 0;border-bottom:1px solid var(--border);">
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Yêu cầu chờ duyệt (<span id="gm-pending-count">0</span>)</div>
+        <div id="gm-pending-list" class="twin-member-list"></div>
+      </div>
+
+      <div style="padding-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <div style="font-weight:700;font-size:14px;">Thành viên (<span id="gm-member-count">0</span>)</div>
+        </div>
+        <input id="gm-member-search" class="twin-input" type="search" placeholder="Tìm thành viên trong nhóm..." style="margin-bottom:8px;" />
+        <div id="gm-members-list" class="twin-member-list"></div>
+      </div>
+
+      <div style="padding-top:14px;margin-top:14px;border-top:1px solid var(--border);">
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Thêm thành viên vào nhóm</div>
+        <input id="gm-add-search" class="twin-input" type="search" placeholder="Tìm tên thành viên Twin để thêm..." style="margin-bottom:8px;" />
+        <div id="gm-add-list" class="twin-member-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initTwinPage } from "./assets/js/layout.js";
+    import { renderPostList, mountPostComposer, renderMediaGallery, extractMediaFromPosts } from "./assets/js/post-ui.js";
+    import {
+      db,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      query,
+      where,
+      orderBy,
+      onSnapshot,
+      arrayUnion,
+      arrayRemove,
+      serverTimestamp,
+      uploadToCloudinary,
+      pushNotification,
+      isUserAdmin,
+      isGuestUser,
+      requireMemberAction,
+      renderAdminIconHtml,
+      twinConfirm,
+      DEFAULT_AVATAR,
+      escapeHtml,
+      toMillis,
+      showToast,
+      friendlyError
+    } from "./assets/js/firebase-service.js";
+
+    let me = null;
+    let usersMap = new Map();
+    let groupsList = [];
+    let activeGroup = null;
+    let unsubGroupPosts = null;
+    let initialOpened = false;
+
+    const modal = document.getElementById("group-modal");
+    const manageModal = document.getElementById("group-manage-modal");
+    document.getElementById("btn-open-create-group").onclick = () => {
+      if (!requireMemberAction(me, "tạo nhóm mới")) return;
+      modal.classList.add("open");
+    };
+    document.getElementById("cg-cancel").onclick = () => modal.classList.remove("open");
+    document.getElementById("gm-close").onclick = () => manageModal.classList.remove("open");
+    document.getElementById("cg-cover").onchange = (e) => {
+      document.getElementById("cg-cover-label").textContent = e.target.files[0]
+        ? "Đã chọn: " + e.target.files[0].name
+        : "Chọn ảnh bìa nhóm (tùy chọn)";
+    };
+    document.getElementById("gd-close").onclick = () => {
+      document.getElementById("group-detail-section").style.display = "none";
+      if (unsubGroupPosts) unsubGroupPosts();
+      activeGroup = null;
+    };
+
+    function isGroupPublic(g) {
+      return g && g.privacy === "public";
+    }
+    function getGroupMax(g) {
+      const n = Number(g?.maxMembers || 0);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    }
+    function isGroupFull(g) {
+      const max = getGroupMax(g);
+      return max > 0 && (g?.members || []).length >= max;
+    }
+    function formatMemberCap(g) {
+      const count = (g?.members || []).length;
+      const max = getGroupMax(g);
+      return max > 0 ? `${count} / ${max} thành viên` : `${count} thành viên`;
+    }
+    function canManageGroup(g) {
+      return Boolean(me && !isGuestUser(me) && g && (g.ownerUid === me.uid || isUserAdmin(me)));
+    }
+    function isOwnerOnlyPosting(g) {
+      return Boolean(g && g.postPermission === "owner");
+    }
+    function canPostInGroup(g) {
+      if (!me || isGuestUser(me) || !g) return false;
+      if (canManageGroup(g)) return true;
+      if (isOwnerOnlyPosting(g)) return false;
+      return (g.members || []).includes(me.uid);
+    }
+
+    function renderApprovals() {
+      const card = document.getElementById("group-approvals-card");
+      const listEl = document.getElementById("group-approvals-list");
+      if (!me || isGuestUser(me)) {
+        card.style.display = "none";
+        return;
+      }
+
+      const rows = [];
+      groupsList.forEach((g) => {
+        if (canManageGroup(g) && Array.isArray(g.pendingMembers) && g.pendingMembers.length) {
+          g.pendingMembers.forEach((reqUid) => {
+            const u = usersMap.get(reqUid) || { uid: reqUid, name: "Thành viên", avatar: DEFAULT_AVATAR };
+            rows.push({ group: g, user: u });
+          });
+        }
+      });
+
+      if (!rows.length) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+      listEl.innerHTML = "";
+
+      rows.forEach(({ group, user }) => {
+        const div = document.createElement("div");
+        div.className = "twin-request-row";
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <a class="twin-avatar-link" href="./profile.html?uid=${encodeURIComponent(user.uid)}" title="Xem trang cá nhân">
+              <img class="twin-avatar twin-avatar-sm" src="${escapeHtml(user.avatar || DEFAULT_AVATAR)}" alt="" />
+            </a>
+            <div>
+              <a href="./profile.html?uid=${encodeURIComponent(user.uid)}" class="twin-name-with-badge" style="font-weight:700;font-size:14px;"><span>${escapeHtml(user.name)}</span>${renderAdminIconHtml(user)}</a>
+              <div class="twin-post-meta">Xin tham gia nhóm <strong>${escapeHtml(group.name)}</strong></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="twin-btn twin-btn-primary twin-btn-sm btn-approve">Duyệt</button>
+            <button class="twin-btn twin-btn-secondary twin-btn-sm btn-reject">Từ chối</button>
+          </div>
+        `;
+        div.querySelector(".btn-approve").onclick = async () => {
+          if (isGroupFull(group)) {
+            return showToast(`Nhóm đã đạt giới hạn tối đa ${getGroupMax(group)} thành viên.`);
+          }
+          try {
+            await updateDoc(doc(db, "groups", group.id), {
+              pendingMembers: arrayRemove(user.uid),
+              members: arrayUnion(user.uid)
+            });
+            await pushNotification(user.uid, {
+              fromUid: me.uid,
+              fromName: me.name,
+              fromAvatar: me.avatar,
+              groupId: group.id,
+              text: `đã duyệt bạn vào nhóm "${group.name}".`,
+              link: `./groups.html?id=${encodeURIComponent(group.id)}`
+            });
+            showToast(`Đã duyệt ${user.name} vào nhóm ${group.name}!`);
+          } catch (err) {
+            showToast(friendlyError(err));
+          }
+        };
+        div.querySelector(".btn-reject").onclick = async () => {
+          try {
+            await updateDoc(doc(db, "groups", group.id), {
+              pendingMembers: arrayRemove(user.uid)
+            });
+            showToast("Đã từ chối yêu cầu tham gia.");
+          } catch (err) {
+            showToast(friendlyError(err));
+          }
+        };
+        listEl.appendChild(div);
+      });
+    }
+
+    function renderGroupDetailHeader(g) {
+      const guest = isGuestUser(me);
+      const isPub = isGroupPublic(g);
+      const isMember = !guest && ((g.members || []).includes(me.uid) || g.ownerUid === me.uid);
+      const canManage = canManageGroup(g);
+
+      const coverImg = document.getElementById("gd-cover-img");
+      const coverControls = document.getElementById("gd-cover-controls");
+      const coverRemoveBtn = document.getElementById("gd-cover-remove");
+      const coverBtnText = document.getElementById("gd-cover-btn-text");
+      if (g.coverUrl) {
+        coverImg.src = g.coverUrl;
+        coverImg.style.display = "block";
+        coverBtnText.textContent = "Đổi ảnh bìa";
+        coverRemoveBtn.style.display = canManage ? "inline-flex" : "none";
+      } else {
+        coverImg.removeAttribute("src");
+        coverImg.style.display = "none";
+        coverBtnText.textContent = "Thêm ảnh bìa";
+        coverRemoveBtn.style.display = "none";
+      }
+      coverControls.style.display = canManage ? "flex" : "none";
+
+      document.getElementById("gd-name").textContent = g.name;
+      const privPill = document.getElementById("gd-privacy-pill");
+      privPill.textContent = isPub ? "Công khai" : "Riêng tư";
+      privPill.className = `twin-privacy-pill ${isPub ? "public" : "private"}`;
+      const postPermLabel = isOwnerOnlyPosting(g) ? "Chỉ trưởng nhóm đăng bài" : "Thành viên được đăng bài";
+      document.getElementById("gd-desc").textContent = `${formatMemberCap(g)} · ${postPermLabel}${g.description ? " · " + g.description : ""}`;
+      document.getElementById("gd-manage-btn").style.display = canManage ? "inline-flex" : "none";
+
+      const gdComposer = document.getElementById("gd-composer");
+      const gdNote = document.getElementById("gd-composer-note");
+      if (canPostInGroup(g)) {
+        gdComposer.style.display = "block";
+        if (gdNote) gdNote.style.display = "none";
+        if (gdComposer.dataset.groupId !== g.id) {
+          gdComposer.dataset.groupId = g.id;
+          mountPostComposer(gdComposer, me, { groupId: g.id, groupName: g.name });
+        }
+      } else {
+        gdComposer.style.display = "none";
+        gdComposer.innerHTML = "";
+        gdComposer.dataset.groupId = "";
+        if (gdNote) gdNote.style.display = isMember && isOwnerOnlyPosting(g) ? "block" : "none";
+      }
+    }
+
+    function openGroupDetail(g, { scroll = true } = {}) {
+      activeGroup = g;
+      const guest = isGuestUser(me);
+      const isPub = isGroupPublic(g);
+      const isMember = !guest && ((g.members || []).includes(me.uid) || g.ownerUid === me.uid);
+      const canViewPosts = isPub || isMember || (!guest && isUserAdmin(me));
+
+      const sec = document.getElementById("group-detail-section");
+      sec.style.display = "block";
+      renderGroupDetailHeader(g);
+      if (scroll) sec.scrollIntoView({ behavior: "smooth" });
+
+      if (unsubGroupPosts) unsubGroupPosts();
+      const list = document.getElementById("gd-posts");
+      if (!canViewPosts) {
+        list.innerHTML = `<div class="twin-card" style="color:var(--text-3);text-align:center;padding:30px 18px;">Đây là nhóm <strong>Riêng tư</strong>. Bạn cần được chủ nhóm duyệt tham gia để xem và đăng bài viết.</div>`;
+        return;
+      }
+      let activeGdTab = "posts";
+      let groupPostsList = [];
+      const gdPhotosEl = document.getElementById("gd-photos");
+      const gdVideosEl = document.getElementById("gd-videos");
+
+      const switchGdTab = (tab) => {
+        activeGdTab = tab;
+        document.querySelectorAll(".twin-group-tabs [data-gdtab]").forEach((b) => {
+          const active = b.dataset.gdtab === tab;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        list.style.display = tab === "posts" ? "block" : "none";
+        gdPhotosEl.style.display = tab === "photos" ? "block" : "none";
+        gdVideosEl.style.display = tab === "videos" ? "block" : "none";
+        if (tab === "photos") {
+          renderMediaGallery(gdPhotosEl, groupPostsList, {
+            type: "photo",
+            title: `Album ảnh — ${g.name}`,
+            emptyText: "Chưa có ảnh nào trong nhóm này."
+          });
+        } else if (tab === "videos") {
+          renderMediaGallery(gdVideosEl, groupPostsList, {
+            type: "video",
+            title: `Album video — ${g.name}`,
+            emptyText: "Chưa có video nào trong nhóm này."
+          });
+        }
+      };
+
+      document.querySelectorAll(".twin-group-tabs [data-gdtab]").forEach((btn) => {
+        btn.onclick = () => switchGdTab(btn.dataset.gdtab);
+      });
+      switchGdTab("posts");
+
+      const q = query(collection(db, "posts"), where("groupId", "==", g.id));
+      unsubGroupPosts = onSnapshot(q, (snap) => {
+        const items = [];
+        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+        items.sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || ((b.pinned && a.pinned) ? ((b.pinnedAt || 0) - (a.pinnedAt || 0)) : 0) || (toMillis(b.createdAt) - toMillis(a.createdAt)));
+        groupPostsList = items;
+
+        const { photos, videos } = extractMediaFromPosts(items);
+        document.getElementById("gdtab-posts-count").textContent = String(items.length);
+        document.getElementById("gdtab-photos-count").textContent = String(photos.length);
+        document.getElementById("gdtab-videos-count").textContent = String(videos.length);
+
+        const empty = isMember
+          ? '<div class="twin-card" style="color:var(--text-3);text-align:center;">Chưa có bài viết nào trong nhóm này.</div>'
+          : '<div class="twin-card" style="color:var(--text-3);text-align:center;">Chưa có bài viết công khai nào trong nhóm này.</div>';
+        renderPostList(list, items, me, empty);
+        if (activeGdTab === "photos" || activeGdTab === "videos") {
+          switchGdTab(activeGdTab);
+        }
+      }, (err) => {
+        if (guest && err?.code === "permission-denied") {
+          list.innerHTML = '<div class="twin-card" style="color:var(--text-3);text-align:center;">Đăng nhập để xem bài viết trong nhóm này.</div>';
+          return;
+        }
+        showToast(friendlyError(err));
+      });
+    }
+
+    function renderGroupManageModal() {
+      if (!activeGroup || !canManageGroup(activeGroup)) return;
+      const g = activeGroup;
+      document.getElementById("gm-name").value = g.name || "";
+      document.getElementById("gm-desc").value = g.description || "";
+      document.getElementById("gm-privacy").value = isGroupPublic(g) ? "public" : "private";
+      document.getElementById("gm-max-members").value = String(getGroupMax(g));
+      document.getElementById("gm-post-perm").value = isOwnerOnlyPosting(g) ? "owner" : "members";
+
+      // Pending requests
+      const pending = Array.isArray(g.pendingMembers) ? g.pendingMembers : [];
+      const pendingWrap = document.getElementById("gm-pending-wrap");
+      const pendingList = document.getElementById("gm-pending-list");
+      document.getElementById("gm-pending-count").textContent = String(pending.length);
+      pendingWrap.style.display = pending.length ? "block" : "none";
+      pendingList.innerHTML = "";
+      pending.forEach((uid) => {
+        const u = usersMap.get(uid) || { uid, name: "Thành viên", avatar: DEFAULT_AVATAR };
+        const row = document.createElement("div");
+        row.className = "twin-member-row";
+        row.innerHTML = `
+          <a href="./profile.html?uid=${encodeURIComponent(u.uid)}" class="twin-avatar-link"><img class="twin-avatar twin-avatar-sm" src="${escapeHtml(u.avatar || DEFAULT_AVATAR)}" alt="" /></a>
+          <a href="./profile.html?uid=${encodeURIComponent(u.uid)}" class="twin-name-with-badge" style="font-weight:600;font-size:13.5px;flex:1;min-width:0;"><span>${escapeHtml(u.name)}</span>${renderAdminIconHtml(u)}</a>
+          <button type="button" class="twin-btn twin-btn-primary twin-btn-sm btn-gm-app">Duyệt</button>
+          <button type="button" class="twin-btn twin-btn-secondary twin-btn-sm btn-gm-rej">Từ chối</button>
+        `;
+        row.querySelector(".btn-gm-app").onclick = async () => {
+          if (isGroupFull(g)) return showToast(`Nhóm đã đạt giới hạn tối đa ${getGroupMax(g)} thành viên.`);
+          try {
+            await updateDoc(doc(db, "groups", g.id), { pendingMembers: arrayRemove(uid), members: arrayUnion(uid) });
+            pushNotification(uid, {
+              fromUid: me.uid,
+              fromName: me.name,
+              fromAvatar: me.avatar,
+              groupId: g.id,
+              text: `đã duyệt bạn vào nhóm "${g.name}".`,
+              link: `./groups.html?id=${encodeURIComponent(g.id)}`
+            }).catch(() => {});
+            showToast(`Đã duyệt ${u.name}!`);
+          } catch (err) { showToast(friendlyError(err)); }
+        };
+        row.querySelector(".btn-gm-rej").onclick = async () => {
+          try {
+            await updateDoc(doc(db, "groups", g.id), { pendingMembers: arrayRemove(uid) });
+            showToast("Đã từ chối yêu cầu.");
+          } catch (err) { showToast(friendlyError(err)); }
+        };
+        pendingList.appendChild(row);
+      });
+
+      renderGroupMembersList(document.getElementById("gm-member-search").value);
+      renderAddMemberCandidates(document.getElementById("gm-add-search").value);
+    }
+
+    function renderGroupMembersList(filter = "") {
+      if (!activeGroup) return;
+      const g = activeGroup;
+      const members = Array.isArray(g.members) ? g.members : [];
+      document.getElementById("gm-member-count").textContent = formatMemberCap(g);
+      const q = filter.trim().toLowerCase();
+      const listEl = document.getElementById("gm-members-list");
+      listEl.innerHTML = "";
+      const matched = members
+        .map((uid) => usersMap.get(uid) || { uid, name: "Thành viên", avatar: DEFAULT_AVATAR })
+        .filter((u) => !q || (u.name || "").toLowerCase().includes(q));
+      if (!matched.length) {
+        listEl.innerHTML = '<div class="twin-post-meta" style="padding:6px;">Không tìm thấy thành viên nào.</div>';
+        return;
+      }
+      matched.forEach((u) => {
+        const isGroupOwner = u.uid === g.ownerUid;
+        const row = document.createElement("div");
+        row.className = "twin-member-row";
+        row.innerHTML = `
+          <a href="./profile.html?uid=${encodeURIComponent(u.uid)}" class="twin-avatar-link"><img class="twin-avatar twin-avatar-sm" src="${escapeHtml(u.avatar || DEFAULT_AVATAR)}" alt="" /></a>
+          <div style="flex:1;min-width:0;">
+            <a href="./profile.html?uid=${encodeURIComponent(u.uid)}" class="twin-name-with-badge" style="font-weight:600;font-size:13.5px;"><span>${escapeHtml(u.name)}</span>${renderAdminIconHtml(u)}</a>
+          </div>
+          ${isGroupOwner ? '<span class="twin-pill-tag">Chủ nhóm</span>' : '<button type="button" class="twin-btn twin-btn-secondary twin-btn-sm twin-btn-unfriend btn-gm-kick">Xóa</button>'}
+        `;
+        row.querySelector(".btn-gm-kick")?.addEventListener("click", async () => {
+          const ok = await twinConfirm({
+            title: "Xóa thành viên",
+            message: `Xóa ${u.name} khỏi nhóm "${g.name}"?`,
+            confirmText: "Xóa"
+          });
+          if (!ok) return;
+          try {
+            await updateDoc(doc(db, "groups", g.id), { members: arrayRemove(u.uid) });
+            showToast(`Đã xóa ${u.name} khỏi nhóm.`);
+          } catch (err) { showToast(friendlyError(err)); }
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderAddMemberCandidates(filter = "") {
+      if (!activeGroup) return;
+      const g = activeGroup;
+      const memberSet = new Set(g.members || []);
+      const q = filter.trim().toLowerCase();
+      const listEl = document.getElementById("gm-add-list");
+      listEl.innerHTML = "";
+      const candidates = [...usersMap.values()]
+        .filter((u) => u && u.uid && !memberSet.has(u.uid) && (!q || (u.name || "").toLowerCase().includes(q)))
+        .slice(0, 12);
+      if (!candidates.length) {
+        listEl.innerHTML = '<div class="twin-post-meta" style="padding:6px;">Không có thành viên phù hợp để thêm.</div>';
+        return;
+      }
+      candidates.forEach((u) => {
+        const row = document.createElement("div");
+        row.className = "twin-member-row";
+        row.innerHTML = `
+          <a href="./profile.html?uid=${encodeURIComponent(u.uid)}" class="twin-avatar-link"><img class="twin-avatar twin-avatar-sm" src="${escapeHtml(u.avatar || DEFAULT_AVATAR)}" alt="" /></a>
+          <a href="./profile.html?uid=${encodeURIComponent(u.uid)}" class="twin-name-with-badge" style="font-weight:600;font-size:13.5px;flex:1;min-width:0;"><span>${escapeHtml(u.name)}</span>${renderAdminIconHtml(u)}</a>
+          <button type="button" class="twin-btn twin-btn-primary twin-btn-sm btn-gm-add">Thêm</button>
+        `;
+        row.querySelector(".btn-gm-add").onclick = async () => {
+          if (isGroupFull(g)) return showToast(`Nhóm đã đạt giới hạn tối đa ${getGroupMax(g)} thành viên.`);
+          try {
+            await updateDoc(doc(db, "groups", g.id), {
+              members: arrayUnion(u.uid),
+              pendingMembers: arrayRemove(u.uid)
+            });
+            pushNotification(u.uid, {
+              fromUid: me.uid,
+              fromName: me.name,
+              fromAvatar: me.avatar,
+              groupId: g.id,
+              text: `đã thêm bạn vào nhóm "${g.name}".`,
+              link: `./groups.html?id=${encodeURIComponent(g.id)}`
+            }).catch(() => {});
+            showToast(`Đã thêm ${u.name} vào nhóm!`);
+          } catch (err) { showToast(friendlyError(err)); }
+        };
+        listEl.appendChild(row);
+      });
+    }
+
+    document.getElementById("gm-member-search").addEventListener("input", (e) => renderGroupMembersList(e.target.value));
+    document.getElementById("gm-add-search").addEventListener("input", (e) => renderAddMemberCandidates(e.target.value));
+
+    document.getElementById("gd-manage-btn").onclick = () => {
+      if (!activeGroup || !canManageGroup(activeGroup)) return;
+      renderGroupManageModal();
+      manageModal.classList.add("open");
+    };
+
+    document.getElementById("gm-settings-form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!activeGroup || !canManageGroup(activeGroup)) return;
+      const name = document.getElementById("gm-name").value.trim();
+      const description = document.getElementById("gm-desc").value.trim();
+      const privacy = document.getElementById("gm-privacy").value === "public" ? "public" : "private";
+      const postPermission = document.getElementById("gm-post-perm").value === "owner" ? "owner" : "members";
+      const maxMembers = Math.max(0, Math.floor(Number(document.getElementById("gm-max-members").value) || 0));
+      if (maxMembers > 0 && maxMembers < (activeGroup.members || []).length) {
+        return showToast(`Giới hạn không thể nhỏ hơn số thành viên hiện có (${(activeGroup.members || []).length}).`);
+      }
+      const btn = document.getElementById("gm-save-btn");
+      btn.disabled = true;
+      try {
+        await updateDoc(doc(db, "groups", activeGroup.id), { name, description, privacy, postPermission, maxMembers });
+        showToast("Đã lưu cài đặt nhóm!");
+      } catch (err) {
+        showToast(friendlyError(err));
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById("gd-cover-input").onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file || !activeGroup || !canManageGroup(activeGroup)) return;
+      showToast("Đang tải ảnh bìa nhóm...");
+      try {
+        const coverUrl = await uploadToCloudinary(file);
+        await updateDoc(doc(db, "groups", activeGroup.id), { coverUrl });
+        activeGroup.coverUrl = coverUrl;
+        renderGroupDetailHeader(activeGroup);
+        showToast("Đã cập nhật ảnh bìa nhóm!");
+      } catch (err) {
+        showToast(friendlyError(err));
+      }
+    };
+
+    document.getElementById("gd-cover-remove").onclick = async () => {
+      if (!activeGroup || !canManageGroup(activeGroup)) return;
+      const ok = await twinConfirm({
+        title: "Gỡ ảnh bìa nhóm",
+        message: "Bạn có chắc muốn gỡ ảnh bìa nhóm này?",
+        confirmText: "Gỡ ảnh bìa"
+      });
+      if (!ok) return;
+      try {
+        await updateDoc(doc(db, "groups", activeGroup.id), { coverUrl: "" });
+        activeGroup.coverUrl = "";
+        renderGroupDetailHeader(activeGroup);
+        showToast("Đã gỡ ảnh bìa nhóm.");
+      } catch (err) {
+        showToast(friendlyError(err));
+      }
+    };
+
+    function renderGroupsGrid() {
+      const grid = document.getElementById("groups-grid");
+      const guest = isGuestUser(me);
+      grid.innerHTML = "";
+      if (!groupsList.length) {
+        grid.innerHTML = '<div class="twin-card" style="color:var(--text-3);">Chưa có nhóm nào. Hãy tạo nhóm đầu tiên!</div>';
+        return;
+      }
+
+      groupsList.forEach((g) => {
+        const members = g.members || [];
+        const pending = g.pendingMembers || [];
+        const isPub = isGroupPublic(g);
+        const full = isGroupFull(g);
+        const isOwner = !guest && g.ownerUid === me.uid;
+        const isMember = !guest && members.includes(me.uid);
+        const isPending = !guest && pending.includes(me.uid);
+
+        let actionHtml = "";
+        if (guest) {
+          actionHtml = `<button class="twin-btn twin-btn-secondary twin-btn-sm btn-view" style="flex:1;">${isPub ? "Xem nhóm công khai" : "Xem thông tin"}</button>`;
+        } else if (isOwner || isUserAdmin(me)) {
+          actionHtml = `<button class="twin-btn twin-btn-secondary twin-btn-sm btn-view" style="flex:1;">Quản lý &amp; Xem${pending.length ? ` (${pending.length} chờ)` : ""}</button>`;
+        } else if (isMember) {
+          actionHtml = `
+            <button class="twin-btn twin-btn-secondary twin-btn-sm btn-leave">Rời nhóm</button>
+            <button class="twin-btn twin-btn-primary twin-btn-sm btn-view" style="flex:1;">Mở nhóm</button>
+          `;
+        } else if (isPending) {
+          actionHtml = `
+            <button class="twin-btn twin-btn-secondary twin-btn-sm btn-cancel-req" style="flex:1;">Đang chờ duyệt (Hủy)</button>
+          `;
+        } else if (isPub) {
+          actionHtml = `
+            <button class="twin-btn twin-btn-primary twin-btn-sm btn-join-public" style="flex:1;" ${full ? "disabled" : ""}>${full ? "Đã đủ thành viên" : "Tham gia nhóm"}</button>
+            <button class="twin-btn twin-btn-secondary twin-btn-sm btn-view">Xem</button>
+          `;
+        } else {
+          actionHtml = `
+            <button class="twin-btn twin-btn-primary twin-btn-sm btn-request" style="flex:1;" ${full ? "disabled" : ""}>${full ? "Đã đủ thành viên" : "Xin tham gia"}</button>
+            <button class="twin-btn twin-btn-secondary twin-btn-sm btn-view">Xem</button>
+          `;
+        }
+
+        const card = document.createElement("div");
+        card.className = "twin-entity-card";
+        card.innerHTML = `
+          ${g.coverUrl ? `<img class="twin-entity-cover" src="${escapeHtml(g.coverUrl)}" alt="" />` : `<div class="twin-entity-cover"></div>`}
+          <div class="twin-entity-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div style="font-weight:700;font-size:15.5px;">${escapeHtml(g.name)}</div>
+              ${isOwner ? '<span class="twin-pill-tag">Chủ nhóm</span>' : isPending ? '<span class="twin-pill-tag twin-pill-warn">Chờ duyệt</span>' : `<span class="twin-privacy-pill ${isPub ? "public" : "private"}">${isPub ? "Công khai" : "Riêng tư"}</span>`}
+            </div>
+            <div class="twin-post-meta">${escapeHtml(formatMemberCap(g))} · ${isPub ? "Công khai" : "Cần duyệt"}</div>
+            <p style="font-size:13px;color:var(--text-2);flex:1;">${escapeHtml(g.description || "")}</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">${actionHtml}</div>
+          </div>
+        `;
+
+        card.querySelector(".btn-join-public")?.addEventListener("click", async () => {
+          if (!requireMemberAction(me, "tham gia nhóm")) return;
+          if (isGroupFull(g)) return showToast(`Nhóm đã đạt giới hạn tối đa ${getGroupMax(g)} thành viên.`);
+          try {
+            await updateDoc(doc(db, "groups", g.id), { members: arrayUnion(me.uid) });
+            showToast(`Đã tham gia nhóm "${g.name}"!`);
+          } catch (err) {
+            if (err?.code === "permission-denied") {
+              try {
+                await updateDoc(doc(db, "groups", g.id), { pendingMembers: arrayUnion(me.uid) });
+                showToast("Đã gửi yêu cầu tham gia nhóm!");
+              } catch (e2) { showToast(friendlyError(e2)); }
+              return;
+            }
+            showToast(friendlyError(err));
+          }
+        });
+
+        card.querySelector(".btn-request")?.addEventListener("click", async () => {
+          if (!requireMemberAction(me, "xin tham gia nhóm")) return;
+          if (isGroupFull(g)) return showToast(`Nhóm đã đạt giới hạn tối đa ${getGroupMax(g)} thành viên.`);
+          try {
+            await updateDoc(doc(db, "groups", g.id), { pendingMembers: arrayUnion(me.uid) });
+            await pushNotification(g.ownerUid, {
+              fromUid: me.uid,
+              fromName: me.name,
+              fromAvatar: me.avatar,
+              groupId: g.id,
+              text: `xin tham gia nhóm "${g.name}".`,
+              link: `./groups.html?id=${encodeURIComponent(g.id)}`
+            });
+            showToast("Đã gửi yêu cầu tham gia! Chờ người tạo nhóm phê duyệt.");
+          } catch (err) {
+            showToast(friendlyError(err));
+          }
+        });
+
+        card.querySelector(".btn-cancel-req")?.addEventListener("click", async () => {
+          try {
+            await updateDoc(doc(db, "groups", g.id), { pendingMembers: arrayRemove(me.uid) });
+            showToast("Đã hủy yêu cầu tham gia nhóm.");
+          } catch (err) {
+            showToast(friendlyError(err));
+          }
+        });
+
+        card.querySelector(".btn-leave")?.addEventListener("click", async () => {
+          try {
+            await updateDoc(doc(db, "groups", g.id), { members: arrayRemove(me.uid) });
+            showToast("Đã rời nhóm.");
+          } catch (err) {
+            showToast(friendlyError(err));
+          }
+        });
+
+        card.querySelector(".btn-view")?.addEventListener("click", () => openGroupDetail(g));
+        grid.appendChild(card);
+      });
+    }
+
+    initTwinPage({
+      requireAuth: true,
+      onReady: (user) => {
+        me = user;
+        if (!me) return;
+        const guest = isGuestUser(me);
+        if (guest) {
+          document.getElementById("btn-open-create-group").style.display = "none";
+        }
+
+        const targetId = new URLSearchParams(window.location.search).get("id");
+
+        onSnapshot(collection(db, "users"), (snap) => {
+          usersMap.clear();
+          snap.forEach((d) => usersMap.set(d.id, d.data()));
+          renderApprovals();
+          if (manageModal.classList.contains("open")) renderGroupManageModal();
+        }, () => {});
+
+        document.getElementById("create-group-form").onsubmit = async (e) => {
+          e.preventDefault();
+          if (!requireMemberAction(me, "tạo nhóm mới")) return;
+          const name = document.getElementById("cg-name").value.trim();
+          const description = document.getElementById("cg-desc").value.trim();
+          const privacy = document.getElementById("cg-privacy").value === "public" ? "public" : "private";
+          const postPermission = document.getElementById("cg-post-perm").value === "owner" ? "owner" : "members";
+          const maxMembers = Math.max(0, Math.floor(Number(document.getElementById("cg-max-members").value) || 0));
+          const coverFile = document.getElementById("cg-cover").files[0];
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+          if (submitBtn.disabled) return;
+          submitBtn.disabled = true;
+          try {
+            let coverUrl = "";
+            if (coverFile) coverUrl = await uploadToCloudinary(coverFile);
+            await addDoc(collection(db, "groups"), {
+              name,
+              description,
+              privacy,
+              postPermission,
+              maxMembers,
+              coverUrl,
+              ownerUid: me.uid,
+              members: [me.uid],
+              pendingMembers: [],
+              createdAt: serverTimestamp()
+            });
+            e.target.reset();
+            document.getElementById("cg-cover-label").textContent = "Chọn ảnh bìa nhóm (tùy chọn)";
+            modal.classList.remove("open");
+            showToast("Đã tạo nhóm mới!");
+          } catch (err) {
+            showToast(friendlyError(err));
+          } finally {
+            submitBtn.disabled = false;
+          }
+        };
+
+
+
+        onSnapshot(query(collection(db, "groups"), orderBy("createdAt", "desc")), (snap) => {
+          groupsList = [];
+          snap.forEach((d) => { const g = { id: d.id, ...d.data() }; if (!g.isChatGroup) groupsList.push(g); });
+          renderGroupsGrid();
+          renderApprovals();
+          if (activeGroup) {
+            const refreshed = groupsList.find((item) => item.id === activeGroup.id);
+            if (refreshed) {
+              activeGroup = refreshed;
+              renderGroupDetailHeader(refreshed);
+              if (manageModal.classList.contains("open")) renderGroupManageModal();
+            }
+          }
+          if (!initialOpened && targetId) {
+            const found = groupsList.find((item) => item.id === targetId);
+            if (found) {
+              initialOpened = true;
+              openGroupDetail(found);
+            }
+          }
+        }, (err) => {
+          if (guest && err?.code === "permission-denied") {
+            document.getElementById("groups-grid").innerHTML = '<div class="twin-card" style="color:var(--text-3);">Đăng nhập để xem danh sách nhóm.</div>';
+            return;
+          }
+          showToast(friendlyError(err));
+        });
+
+        window.addEventListener("twin-open-group", (e) => {
+          const gid = e.detail?.groupId;
+          if (!gid) return;
+          const found = groupsList.find((item) => item.id === gid);
+          if (found) openGroupDetail(found);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Twin</title>
+  <meta name="description" content="Xem và đăng tải video trên mạng xã hội Twin." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='ig' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23feda75'/%3E%3Cstop offset='25%25' stop-color='%23fa7e1e'/%3E%3Cstop offset='52%25' stop-color='%23d62976'/%3E%3Cstop offset='78%25' stop-color='%23962fbf'/%3E%3Cstop offset='100%25' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23ig)'/%3E%3Cellipse cx='25' cy='15' rx='15' ry='7' fill='%23ffffff' opacity='.22'/%3E%3Cpath d='M18.5 21.5h27v6.6h-9.7v19.4h-7.6V28.1h-9.7z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/twin.css" />
+  <link rel="stylesheet" href="./assets/css/android17.css" />
+  <link rel="modulepreload" href="./assets/js/firebase-service.js" />
+  <link rel="modulepreload" href="./assets/js/layout.js" />
+</head>
+<body class="page-reels">
+  <header id="twin-header" class="twin-header"></header>
+
+  <main class="twin-main twin-reels-main">
+    <!-- Luồng Video hợp nhất (gộp chung tất cả video từ Bài viết & Tin) -->
+    <section id="reels-short-panel" class="twin-reels-stage-wrap">
+      <div id="reels-scroller" class="twin-reels-scroller"></div>
+      <div class="twin-reels-nav-arrows" id="reels-nav-arrows" style="display:none;">
+        <button type="button" id="reels-prev-btn" class="twin-icon-btn" title="Video trước" aria-label="Video trước">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+        <button type="button" id="reels-next-btn" class="twin-icon-btn" title="Video tiếp theo" aria-label="Video tiếp theo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Đăng Video hợp nhất -->
+  <div class="twin-modal-backdrop" id="upload-video-modal">
+    <div class="twin-modal" style="max-width:480px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="font-size:19px;font-weight:800;">Đăng video mới</h2>
+        <button type="button" id="uv-close-btn" class="twin-icon-btn" style="width:32px;height:32px;" aria-label="Đóng">✕</button>
+      </div>
+
+      <form id="uv-form" style="display:flex;flex-direction:column;gap:12px;">
+        <p id="uv-policy-hint" class="twin-post-meta" style="margin:0;padding:8px 11px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border-subtle);line-height:1.45;"></p>
+
+        <div id="uv-preview-box" class="twin-composer-video-preview" style="display:none;position:relative;">
+          <video id="uv-preview-video" class="twin-post-video" controls playsinline muted></video>
+          <button type="button" id="uv-remove-file" class="twin-icon-btn" style="position:absolute;top:8px;right:8px;width:30px;height:30px;background:rgba(0,0,0,0.65);color:#fff;" title="Bỏ chọn video">✕</button>
+        </div>
+
+        <label class="twin-btn twin-btn-secondary" style="width:100%;cursor:pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="14" height="13" rx="2.5"/><path d="m16.5 10 5-3v10l-5-3"/></svg>
+          <span id="uv-file-label">Chọn video từ thiết bị</span>
+          <input id="uv-file-input" type="file" accept="video/*" hidden />
+        </label>
+
+        <div id="uv-meta-row" class="twin-post-meta" style="display:none;font-weight:600;"></div>
+
+        <div id="uv-privacy-wrap" class="twin-inline-privacy-row">
+          <span class="twin-field-label" style="margin:0;">Quyền xem</span>
+          <div class="twin-feeling-pill twin-privacy-pill" title="Quyền xem video">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z"/></svg>
+            <select id="uv-privacy" class="twin-feeling-select" aria-label="Quyền xem video">
+              <option value="public">Công khai</option>
+              <option value="friends">Bạn bè</option>
+              <option value="private">Riêng tư</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="twin-field-label" for="uv-caption">Mô tả / Chú thích</label>
+          <textarea id="uv-caption" class="twin-textarea" rows="3" maxlength="1000" placeholder="Viết mô tả cho video của bạn..."></textarea>
+        </div>
+
+        <div id="uv-progress" class="twin-upload-progress" style="display:none;">
+          <div class="twin-upload-progress-track">
+            <div id="uv-progress-fill" class="twin-upload-progress-fill" style="width:0%"></div>
+          </div>
+          <span id="uv-progress-text" class="twin-post-meta">Đang tải lên 0%...</span>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button type="button" id="uv-cancel-btn" class="twin-btn twin-btn-secondary">Hủy</button>
+          <button type="submit" id="uv-submit-btn" class="twin-btn twin-btn-primary">Đăng ngay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Bình luận / Phản hồi Video -->
+  <div class="twin-modal-backdrop" id="reel-reply-modal">
+    <div class="twin-modal" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="rr-title" style="font-size:18px;font-weight:800;">Bình luận</h2>
+        <button type="button" id="rr-close" class="twin-icon-btn" style="width:32px;height:32px;" aria-label="Đóng">✕</button>
+      </div>
+      <div id="rr-list" class="twin-reel-cmt-list" style="margin-bottom:12px;"></div>
+      <form id="rr-form" class="twin-comment-form" style="margin-top:0;">
+        <a href="./profile.html" class="twin-cmt-avatar-wrap" title="Trang cá nhân">
+          <img id="rr-me-avatar" class="twin-avatar twin-cmt-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23dbeafe'/%3E%3C/svg%3E" alt="" />
+        </a>
+        <div class="twin-cmt-composer-main">
+          <div id="rr-replying-bar" class="twin-cmt-replying-bar" style="display:none;"></div>
+          <div id="rr-pill" class="twin-cmt-pill">
+            <input id="rr-input" class="twin-cmt-input" type="text" maxlength="400" placeholder="Bình luận về video này..." />
+            <div class="twin-cmt-tools">
+              <label class="twin-cmt-tool-btn" title="Đính kèm ảnh" aria-label="Đính kèm ảnh">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                <input id="rr-photo-input" type="file" accept="image/*" hidden />
+              </label>
+              <label class="twin-cmt-tool-btn" title="Đính kèm video" aria-label="Đính kèm video">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="14" height="13" rx="2.5"/><path d="m16.5 10 5-3v10l-5-3"/></svg>
+                <input id="rr-video-input" type="file" accept="video/*" hidden />
+              </label>
+              <button type="submit" id="rr-send" class="twin-cmt-send-btn" title="Gửi bình luận" aria-label="Gửi bình luận">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6a.75.75 0 0 0-1.05.84l1.95 6.06 9.2 1.5-9.2 1.5-1.95 6.06a.75.75 0 0 0 1.05.84Z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="rr-attach-preview" class="twin-cmt-attach-preview" style="display:none;"></div>
+        </div>
+      </form>
+      <div id="rr-guest-hint" class="twin-guest-inline-note" style="display:none;">
+        Chế độ Khách chỉ xem bình luận. <a href="./login.html">Đăng nhập</a> để bình luận video.
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initTwinPage, getSiteSettings } from "./assets/js/layout.js";
+    import {
+      REACTIONS,
+      renderReactionIcon,
+      formatCompactCount,
+      renderCommentThreadHtml,
+      bindCommentThreadEvents,
+      toggleCommentReactionInDoc,
+      deleteCommentInDoc,
+      expandCommentThread
+    } from "./assets/js/post-ui.js";
+    import {
+      db,
+      collection,
+      doc,
+      getDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      arrayUnion,
+      arrayRemove,
+      deleteField,
+      increment,
+      query,
+      orderBy,
+      limit,
+      onSnapshot,
+      serverTimestamp,
+      uploadToCloudinary,
+      uploadVideoToCloudinary,
+      readVideoMetadata,
+      getVideoPosterUrl,
+      formatDuration,
+      pushNotification,
+      isUserAdmin,
+      isGuestUser,
+      requireMemberAction,
+      renderAdminIconHtml,
+      twinConfirm,
+      getChatId,
+      getStoryPrivacyMeta,
+      canViewStory,
+      canViewPost,
+      DEFAULT_AVATAR,
+      escapeHtml,
+      formatTime,
+      toMillis,
+      showToast,
+      friendlyError
+    } from "./assets/js/firebase-service.js";
+
+    const ICON = {
+      like: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`,
+      heart: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      heartFilled: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#ff3040" stroke="#ff3040" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      reply: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-4.8A8.5 8.5 0 1 1 21 11.5Z"/></svg>`,
+      bookmark: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h11A1.5 1.5 0 0 1 19 5.5v15l-7-4-7 4v-15A1.5 1.5 0 0 1 6.5 4Z"/></svg>`,
+      bookmarkFilled: `<svg width="22" height="22" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h11A1.5 1.5 0 0 1 19 5.5v15l-7-4-7 4v-15A1.5 1.5 0 0 1 6.5 4Z"/></svg>`,
+      share: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 13.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5"/></svg>`,
+      trash: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16"/><path d="M18.5 6.5 17.6 19a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8L5.5 6.5"/><path d="M9 6.5v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
+      muted: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`,
+      sound: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5.5a9.5 9.5 0 0 1 0 13"/></svg>`,
+      play: `<svg width="34" height="34" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+      playSm: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+      pauseSm: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>`
+    };
+
+    function formatReelClock(sec) {
+      const s = Math.max(0, Math.floor(Number.isFinite(sec) ? sec : 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+    }
+
+    let me = null;
+    let rawVideoStories = [];
+    let rawVideoPosts = [];
+    let unifiedVideos = [];
+    let storiesLoaded = false;
+    let postsLoaded = false;
+    let targetReelId = new URLSearchParams(window.location.search).get("id") || "";
+    let globalMuted = true;
+    let globalSpeed = 1;
+    let cleanMode = false;
+    let reelObserver = null;
+
+    const scroller = document.getElementById("reels-scroller");
+    const navArrows = document.getElementById("reels-nav-arrows");
+
+    function stripHtmlToPlain(raw) {
+      if (!raw) return "";
+      const tmp = document.createElement("div");
+      tmp.innerHTML = String(raw);
+      return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+    }
+
+    function normalizeStoryToVideoItem(s) {
+      return {
+        key: `story:${s.id}`,
+        id: s.id,
+        source: "story",
+        raw: s,
+        authorUid: s.authorUid || "",
+        authorName: s.authorName || "Thành viên Twin",
+        authorAvatar: s.authorAvatar || DEFAULT_AVATAR,
+        videoUrl: s.videoUrl || "",
+        videoPoster: s.videoPoster || getVideoPosterUrl(s.videoUrl || ""),
+        videoWidth: Number(s.videoWidth) || 0,
+        videoHeight: Number(s.videoHeight) || 0,
+        duration: Number(s.duration) || 0,
+        caption: (s.caption || "").trim(),
+        privacy: s.privacy || "public",
+        createdAt: s.createdAt
+      };
+    }
+
+    function normalizePostToVideoItem(p) {
+      const rawText = p.isHtml ? stripHtmlToPlain(p.content) : (p.content || "").trim();
+      return {
+        key: `post:${p.id}`,
+        id: p.id,
+        source: "post",
+        raw: p,
+        authorUid: p.authorUid || "",
+        authorName: p.pageName || p.authorName || "Thành viên Twin",
+        authorAvatar: p.pageAvatar || p.authorAvatar || DEFAULT_AVATAR,
+        videoUrl: p.videoUrl || "",
+        videoPoster: p.videoPoster || getVideoPosterUrl(p.videoUrl || ""),
+        videoWidth: Number(p.videoWidth) || 0,
+        videoHeight: Number(p.videoHeight) || 0,
+        duration: Number(p.videoDuration) || 0,
+        caption: rawText,
+        privacy: p.privacy || "public",
+        createdAt: p.createdAt
+      };
+    }
+
+    function getItemReactionsInfo(item) {
+      const raw = item.raw || {};
+      const rxMap = {};
+      if (item.source === "story" && Array.isArray(raw.likes)) {
+        raw.likes.forEach((uid) => {
+          if (uid) rxMap[uid] = "love";
+        });
+      }
+      if (raw.reactions && typeof raw.reactions === "object") {
+        Object.entries(raw.reactions).forEach(([uid, key]) => {
+          if (uid && key) rxMap[uid] = key === "like" ? "love" : key;
+        });
+      }
+      const values = Object.values(rxMap).filter(Boolean);
+      const myKey = me && !isGuestUser(me) && rxMap[me.uid] ? rxMap[me.uid] : null;
+      const myReactionObj = myKey ? REACTIONS.find((r) => r.key === myKey) || REACTIONS[0] : null;
+      return { count: values.length, myKey, myReactionObj, liked: Boolean(myReactionObj) };
+    }
+
+    function getItemCommentsList(item) {
+      const raw = item.raw || {};
+      if (item.source === "post") {
+        return Array.isArray(raw.comments) ? raw.comments : [];
+      }
+      return Array.isArray(raw.replies) ? raw.replies : [];
+    }
+
+    function syncAllSpeedButtons() {
+      scroller.querySelectorAll(".btn-reel-speed").forEach((b) => {
+        b.textContent = `${globalSpeed}x`;
+      });
+      scroller.querySelectorAll("video.twin-reel-video").forEach((v) => {
+        if (!v.dataset.holding2x) v.playbackRate = globalSpeed;
+      });
+    }
+
+    function syncCleanModeUi() {
+      scroller.querySelectorAll(".twin-reel-frame").forEach((f) => {
+        f.classList.toggle("clean-mode", cleanMode);
+      });
+    }
+
+    function getActiveReelCard() {
+      const cards = [...scroller.querySelectorAll(".twin-reel-card")];
+      if (!cards.length) return null;
+      const top = scroller.scrollTop;
+      const h = scroller.clientHeight || 1;
+      const idx = Math.max(0, Math.min(cards.length - 1, Math.round(top / h)));
+      return cards[idx];
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.querySelector(".twin-modal-backdrop.open")) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+      const card = getActiveReelCard();
+      if (!card) return;
+      const v = card.querySelector("video.twin-reel-video");
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        scroller.scrollBy({ top: scroller.clientHeight, behavior: "smooth" });
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        scroller.scrollBy({ top: -scroller.clientHeight, behavior: "smooth" });
+      } else if (e.key === " " && v) {
+        e.preventDefault();
+        if (v.paused) v.play().catch(() => {});
+        else v.pause();
+      } else if (e.key.toLowerCase() === "m") {
+        globalMuted = !globalMuted;
+        syncAllMuteButtons();
+      } else if (e.key.toLowerCase() === "l") {
+        card.querySelector(".btn-reel-like")?.click();
+      }
+    });
+
+    // ---- Upload Video Modal (Hợp nhất) ----
+    const uploadModal = document.getElementById("upload-video-modal");
+    const uvPolicyHint = document.getElementById("uv-policy-hint");
+    const uvFileInput = document.getElementById("uv-file-input");
+    const uvFileLabel = document.getElementById("uv-file-label");
+    const uvPreviewBox = document.getElementById("uv-preview-box");
+    const uvPreviewVideo = document.getElementById("uv-preview-video");
+    const uvMetaRow = document.getElementById("uv-meta-row");
+    const uvPrivacySelect = document.getElementById("uv-privacy");
+    const uvCaption = document.getElementById("uv-caption");
+    const uvProgress = document.getElementById("uv-progress");
+    const uvProgressFill = document.getElementById("uv-progress-fill");
+    const uvProgressText = document.getElementById("uv-progress-text");
+    const uvSubmitBtn = document.getElementById("uv-submit-btn");
+
+    const replyModal = document.getElementById("reel-reply-modal");
+    const rrTitle = document.getElementById("rr-title");
+    const rrList = document.getElementById("rr-list");
+    const rrForm = document.getElementById("rr-form");
+    const rrMeAvatar = document.getElementById("rr-me-avatar");
+    const rrReplyingBar = document.getElementById("rr-replying-bar");
+    const rrPill = document.getElementById("rr-pill");
+    const rrInput = document.getElementById("rr-input");
+    const rrPhotoInput = document.getElementById("rr-photo-input");
+    const rrVideoInput = document.getElementById("rr-video-input");
+    const rrAttachPreview = document.getElementById("rr-attach-preview");
+    const rrSendBtn = document.getElementById("rr-send");
+    const rrGuestHint = document.getElementById("rr-guest-hint");
+    let replyingItemKey = null;
+    let rrFile = null;
+    let rrKind = "";
+    let rrObjUrl = "";
+    let rrReplyTarget = null;
+
+    const clearRrReplyTarget = () => {
+      rrReplyTarget = null;
+      if (rrReplyingBar) {
+        rrReplyingBar.innerHTML = "";
+        rrReplyingBar.style.display = "none";
+      }
+      if (rrInput && me && !isGuestUser(me)) {
+        rrInput.placeholder = `Bình luận dưới tên ${me.name || "bạn"}`;
+      }
+    };
+
+    const setRrReplyTarget = (target) => {
+      if (!target || !target.rootKey) {
+        clearRrReplyTarget();
+        return;
+      }
+      rrReplyTarget = {
+        rootKey: String(target.rootKey),
+        authorUid: String(target.authorUid || ""),
+        authorName: String(target.authorName || "Thành viên")
+      };
+      if (rrReplyingBar) {
+        rrReplyingBar.innerHTML = `
+          <span>Đang trả lời <strong>${escapeHtml(rrReplyTarget.authorName)}</strong></span>
+          <button type="button" class="twin-cmt-replying-cancel" title="Hủy trả lời" aria-label="Hủy trả lời">✕</button>
+        `;
+        rrReplyingBar.style.display = "flex";
+        rrReplyingBar.querySelector(".twin-cmt-replying-cancel")?.addEventListener("click", clearRrReplyTarget);
+      }
+      if (rrInput) {
+        rrInput.placeholder = `Trả lời ${rrReplyTarget.authorName}...`;
+        rrInput.focus();
+      }
+    };
+
+    const syncRrState = () => {
+      const ready = Boolean((rrInput?.value || "").trim() || rrFile);
+      rrPill?.classList.toggle("has-content", ready);
+    };
+
+    const clearRrAttachment = () => {
+      if (rrObjUrl) {
+        URL.revokeObjectURL(rrObjUrl);
+        rrObjUrl = "";
+      }
+      rrFile = null;
+      rrKind = "";
+      if (rrPhotoInput) rrPhotoInput.value = "";
+      if (rrVideoInput) rrVideoInput.value = "";
+      if (rrAttachPreview) {
+        rrAttachPreview.innerHTML = "";
+        rrAttachPreview.style.display = "none";
+      }
+      syncRrState();
+    };
+
+    const selectRrFile = (file, kind) => {
+      if (!file) return;
+      if (kind === "video") {
+        const cfg = getSiteSettings();
+        if (!cfg.allowVideoPosts && !isUserAdmin(me)) {
+          showToast("Quản trị viên hiện đã tạm tắt tải video.");
+          return;
+        }
+        const maxMb = cfg.maxVideoSizeMb || 100;
+        if (file.size > maxMb * 1024 * 1024) {
+          showToast(`Video quá lớn (giới hạn ${maxMb}MB).`);
+          return;
+        }
+      }
+      clearRrAttachment();
+      rrFile = file;
+      rrKind = kind;
+      rrObjUrl = URL.createObjectURL(file);
+      if (rrAttachPreview) {
+        rrAttachPreview.innerHTML = `
+          <div class="twin-cmt-attach-thumb">
+            ${
+              kind === "video"
+                ? `<video src="${rrObjUrl}" muted playsinline></video><span class="twin-cmt-attach-badge">Video</span>`
+                : `<img src="${rrObjUrl}" alt="Ảnh đính kèm" />`
+            }
+            <button type="button" class="twin-cmt-attach-rm" title="Gỡ tệp" aria-label="Gỡ tệp">✕</button>
+          </div>
+        `;
+        rrAttachPreview.style.display = "flex";
+        rrAttachPreview.querySelector(".twin-cmt-attach-rm")?.addEventListener("click", clearRrAttachment);
+      }
+      syncRrState();
+      rrInput?.focus();
+    };
+
+    rrInput?.addEventListener("input", syncRrState);
+    rrPhotoInput?.addEventListener("change", () => {
+      const f = rrPhotoInput.files?.[0];
+      if (f) selectRrFile(f, "image");
+    });
+    rrVideoInput?.addEventListener("change", () => {
+      const f = rrVideoInput.files?.[0];
+      if (f) selectRrFile(f, "video");
+    });
+
+    document.getElementById("rr-close").onclick = () => {
+      replyModal.classList.remove("open");
+      replyingItemKey = null;
+      clearRrReplyTarget();
+    };
+
+    let uvFile = null;
+    let uvDuration = 0;
+    let uvWidth = 0;
+    let uvHeight = 0;
+    let uvObjUrl = "";
+
+    function updateUploadPolicyUi() {
+      const cfg = getSiteSettings();
+      const admin = isUserAdmin(me);
+      const maxSizeMb = cfg.maxVideoSizeMb || 100;
+
+      if (!uvFile) {
+        uvFileLabel.textContent = `Chọn video từ thiết bị (tối đa ${maxSizeMb}MB)`;
+      }
+
+      if (cfg.readOnlyMode && !admin) {
+        uvPolicyHint.textContent = "Quản trị viên đang bật chế độ chỉ đọc. Hiện chỉ Quản trị viên mới có thể đăng video mới.";
+        uvSubmitBtn.disabled = true;
+        return;
+      }
+
+      if (!cfg.allowVideoPosts && !admin) {
+        uvPolicyHint.textContent = "Quản trị viên hiện đã tạm tắt tính năng đăng video.";
+        uvSubmitBtn.disabled = true;
+      } else {
+        uvPolicyHint.textContent = `Video sẽ xuất hiện đồng thời trên Bảng tin và mục Video · dung lượng tối đa ${maxSizeMb}MB.`;
+        uvSubmitBtn.disabled = false;
+      }
+    }
+
+    function clearUploadSelection() {
+      if (uvObjUrl) {
+        URL.revokeObjectURL(uvObjUrl);
+        uvObjUrl = "";
+      }
+      uvFile = null;
+      uvDuration = 0;
+      uvWidth = 0;
+      uvHeight = 0;
+      uvFileInput.value = "";
+      uvPreviewVideo.pause();
+      uvPreviewVideo.removeAttribute("src");
+      uvPreviewVideo.load();
+      uvPreviewBox.style.display = "none";
+      uvMetaRow.style.display = "none";
+      const maxSizeMb = getSiteSettings().maxVideoSizeMb || 100;
+      uvFileLabel.textContent = `Chọn video từ thiết bị (tối đa ${maxSizeMb}MB)`;
+    }
+
+    function openUploadModal() {
+      if (!requireMemberAction(me, "đăng video")) return;
+      updateUploadPolicyUi();
+      uploadModal.classList.add("open");
+    }
+
+    function closeUploadModal() {
+      uploadModal.classList.remove("open");
+      uvPreviewVideo.pause();
+    }
+
+    document.getElementById("uv-close-btn").onclick = closeUploadModal;
+    document.getElementById("uv-cancel-btn").onclick = closeUploadModal;
+    document.getElementById("uv-remove-file").onclick = clearUploadSelection;
+
+    uvFileInput.onchange = async () => {
+      const f = uvFileInput.files[0] || null;
+      clearUploadSelection();
+      if (!f) return;
+      if (!f.type || !f.type.startsWith("video/")) {
+        showToast("Vui lòng chọn tệp video hợp lệ.");
+        return;
+      }
+      const cfg = getSiteSettings();
+      const maxSizeMb = cfg.maxVideoSizeMb || 100;
+      if (f.size > maxSizeMb * 1024 * 1024) {
+        showToast(`Video quá lớn (giới hạn hiện tại là ${maxSizeMb}MB).`);
+        return;
+      }
+      uvFile = f;
+      uvObjUrl = URL.createObjectURL(f);
+      uvPreviewVideo.src = uvObjUrl;
+      uvPreviewBox.style.display = "block";
+      uvFileLabel.textContent = "Đổi video: " + f.name;
+      const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+      uvMetaRow.textContent = `Dung lượng: ${sizeMb} MB`;
+      uvMetaRow.style.display = "block";
+
+      const meta = await readVideoMetadata(f);
+      if (uvFile !== f) return;
+      uvDuration = meta.duration || 0;
+      uvWidth = meta.width || 0;
+      uvHeight = meta.height || 0;
+      uvMetaRow.textContent = `${meta.duration ? `Thời lượng: ${formatDuration(meta.duration)} · ` : ""}Dung lượng: ${sizeMb} MB`;
+    };
+
+    document.getElementById("uv-form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!me) return;
+      const cfg = getSiteSettings();
+      const admin = isUserAdmin(me);
+      if (cfg.readOnlyMode && !admin) {
+        return showToast("Quản trị viên đang bật chế độ chỉ đọc.");
+      }
+      if (!cfg.allowVideoPosts && !admin) {
+        return showToast("Tính năng đăng video đang tạm tắt.");
+      }
+      if (!uvFile) return showToast("Hãy chọn một tệp video để đăng.");
+
+      const maxSizeMb = cfg.maxVideoSizeMb || 100;
+      uvSubmitBtn.disabled = true;
+      uvSubmitBtn.textContent = "Đang tải...";
+      uvProgress.style.display = "flex";
+      uvProgressFill.style.width = "0%";
+      uvProgressText.textContent = "Đang tải video 0%...";
+      try {
+        const uploaded = await uploadVideoToCloudinary(
+          uvFile,
+          (pct) => {
+            uvProgressFill.style.width = `${pct}%`;
+            uvProgressText.textContent = `Đang tải video ${pct}%...`;
+            uvSubmitBtn.textContent = `Đang tải ${pct}%...`;
+          },
+          { maxSizeMb }
+        );
+        const finalDuration = uploaded.duration || uvDuration || 0;
+        const privacy = uvPrivacySelect?.value || "public";
+        const allowedFriendUids = privacy === "friends" && Array.isArray(me.friends) ? me.friends : [];
+
+        const docRef = await addDoc(collection(db, "posts"), {
+          authorUid: me.uid,
+          authorName: me.name,
+          authorAvatar: me.avatar || DEFAULT_AVATAR,
+          content: uvCaption.value.trim(),
+          isHtml: false,
+          feeling: "",
+          privacy,
+          allowedFriendUids,
+          imageUrl: "",
+          videoUrl: uploaded.url,
+          videoType: "video",
+          videoDuration: finalDuration,
+          videoWidth: Number(uploaded.width) || uvWidth || 0,
+          videoHeight: Number(uploaded.height) || uvHeight || 0,
+          videoPoster: uploaded.poster || "",
+          pinned: false,
+          reactions: {},
+          savedBy: [],
+          sharesCount: 0,
+          comments: [],
+          createdAt: serverTimestamp()
+        });
+        targetReelId = docRef.id;
+
+        uvCaption.value = "";
+        clearUploadSelection();
+        closeUploadModal();
+        showToast("Đã đăng video thành công!");
+      } catch (err) {
+        showToast(friendlyError(err));
+      } finally {
+        uvProgress.style.display = "none";
+        uvProgressFill.style.width = "0%";
+        uvSubmitBtn.textContent = "Đăng ngay";
+        updateUploadPolicyUi();
+      }
+    };
+
+    // ---- Auto-Play & Navigation ----
+    function syncAllMuteButtons() {
+      scroller.querySelectorAll(".twin-reel-card").forEach((card) => {
+        const video = card.querySelector("video");
+        const btn = card.querySelector(".btn-reel-mute");
+        if (video) video.muted = globalMuted;
+        if (btn) {
+          btn.innerHTML = globalMuted ? ICON.muted : ICON.sound;
+          btn.title = globalMuted ? "Bật âm thanh" : "Tắt âm thanh";
+        }
+      });
+    }
+
+    function setupReelAutoPlay() {
+      if (reelObserver) {
+        reelObserver.disconnect();
+        reelObserver = null;
+      }
+      const cards = scroller.querySelectorAll(".twin-reel-card");
+      if (!cards.length) return;
+      reelObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const card = entry.target;
+            const video = card.querySelector("video");
+            const indicator = card.querySelector(".twin-reel-play-indicator");
+            if (!video) return;
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+              video.muted = globalMuted;
+              video.play().then(() => {
+                indicator?.classList.remove("visible");
+              }).catch(() => {
+                indicator?.classList.add("visible");
+              });
+            } else {
+              video.pause();
+            }
+          });
+        },
+        { root: scroller, threshold: [0.25, 0.65] }
+      );
+      cards.forEach((c) => reelObserver.observe(c));
+    }
+
+    document.getElementById("reels-prev-btn").onclick = () => {
+      scroller.scrollBy({ top: -scroller.clientHeight, behavior: "smooth" });
+    };
+    document.getElementById("reels-next-btn").onclick = () => {
+      scroller.scrollBy({ top: scroller.clientHeight, behavior: "smooth" });
+    };
+
+    // ---- Unified Video Rendering ----
+    const renderedReelMap = new Map();
+
+    function findLatestItem(key) {
+      return unifiedVideos.find((it) => it.key === key) || null;
+    }
+
+    function renderReplyModalContent(item) {
+      if (!item) return;
+      const guest = isGuestUser(me);
+      const list = [...getItemCommentsList(item)];
+      rrTitle.textContent = `Bình luận · ${item.authorName} (${list.length})`;
+      if (!list.length) {
+        rrList.innerHTML = '<div class="twin-post-meta" style="text-align:center;padding:18px 8px;">Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</div>';
+      } else {
+        rrList.innerHTML = renderCommentThreadHtml(list, me, { ownerUid: item.authorUid });
+        const reelShareUrl = new URL("./reels.html", window.location.href);
+        reelShareUrl.search = `?id=${encodeURIComponent(item.id)}`;
+        bindCommentThreadEvents(rrList, {
+          currentUser: me,
+          shareUrl: reelShareUrl.href,
+          onReact: async (commentKey, reactionKey) => {
+            try {
+              const colName = item.source === "story" ? "stories" : "posts";
+              const fieldName = item.source === "story" ? "replies" : "comments";
+              const updated = await toggleCommentReactionInDoc({
+                collectionName: colName,
+                docId: item.id,
+                fieldName,
+                commentKey,
+                reactionKey,
+                currentUser: me,
+                notifyLink: `./reels.html?id=${encodeURIComponent(item.id)}`
+              });
+              if (updated && item.raw) {
+                item.raw[fieldName] = updated;
+                renderReplyModalContent(item);
+              }
+            } catch (err) {
+              showToast(friendlyError(err));
+            }
+          },
+          onReply: (target) => {
+            setRrReplyTarget(target);
+          },
+          onDelete: async (commentKey) => {
+            try {
+              const colName = item.source === "story" ? "stories" : "posts";
+              const fieldName = item.source === "story" ? "replies" : "comments";
+              const updated = await deleteCommentInDoc({
+                collectionName: colName,
+                docId: item.id,
+                fieldName,
+                commentKey,
+                currentUser: me,
+                ownerUid: item.authorUid
+              });
+              if (updated && item.raw) {
+                item.raw[fieldName] = updated;
+                renderReplyModalContent(item);
+              }
+            } catch (err) {
+              showToast(friendlyError(err));
+            }
+          }
+        });
+      }
+      rrForm.style.display = guest ? "none" : "flex";
+      if (!guest && me) {
+        if (rrMeAvatar) rrMeAvatar.src = me.avatar || DEFAULT_AVATAR;
+        if (rrInput && !rrReplyTarget) rrInput.placeholder = `Bình luận dưới tên ${me.name || "bạn"}`;
+      }
+      rrGuestHint.style.display = guest ? "block" : "none";
+    }
+
+    function openReplyModal(item) {
+      replyingItemKey = item.key;
+      clearRrReplyTarget();
+      renderReplyModalContent(item);
+      replyModal.classList.add("open");
+      if (!isGuestUser(me)) setTimeout(() => rrInput.focus(), 60);
+    }
+
+    rrForm.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!replyingItemKey) return;
+      if (!requireMemberAction(me, "bình luận video")) return;
+      const item = findLatestItem(replyingItemKey);
+      if (!item) return;
+      const text = rrInput.value.trim();
+      if (!text && !rrFile) return;
+      rrSendBtn.disabled = true;
+      rrInput.disabled = true;
+      const fileToUpload = rrFile;
+      const kindToUpload = rrKind;
+      const activeReply = rrReplyTarget ? { ...rrReplyTarget } : null;
+      let imageUrl = "";
+      let videoUrl = "";
+      let videoPoster = "";
+      try {
+        if (fileToUpload && kindToUpload === "image") {
+          imageUrl = await uploadToCloudinary(fileToUpload);
+        } else if (fileToUpload && kindToUpload === "video") {
+          const cfg = getSiteSettings();
+          const uploaded = await uploadVideoToCloudinary(fileToUpload, null, {
+            maxSizeMb: cfg.maxVideoSizeMb || 100
+          });
+          videoUrl = uploaded.url;
+          videoPoster = uploaded.poster || getVideoPosterUrl(uploaded.url);
+        }
+        const commentObj = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          authorUid: me.uid,
+          authorName: me.name,
+          authorAvatar: me.avatar || DEFAULT_AVATAR,
+          text,
+          createdAt: Date.now()
+        };
+        if (activeReply) {
+          commentObj.parentId = activeReply.rootKey;
+          if (activeReply.authorUid) commentObj.replyToUid = activeReply.authorUid;
+          if (activeReply.authorName) commentObj.replyToName = activeReply.authorName;
+          expandCommentThread(activeReply.rootKey);
+        }
+        if (imageUrl) commentObj.imageUrl = imageUrl;
+        if (videoUrl) {
+          commentObj.videoUrl = videoUrl;
+          if (videoPoster) commentObj.videoPoster = videoPoster;
+        }
+        const notifDesc = text ? `"${text.slice(0, 45)}"` : videoUrl ? "[Video]" : "[Ảnh]";
+        const notifiedUids = new Set([me.uid]);
+        if (activeReply?.authorUid && !notifiedUids.has(activeReply.authorUid)) {
+          notifiedUids.add(activeReply.authorUid);
+          pushNotification(activeReply.authorUid, {
+            fromUid: me.uid,
+            fromName: me.name,
+            fromAvatar: me.avatar || DEFAULT_AVATAR,
+            type: "comment",
+            ...(item.source === "story" ? { storyId: item.id } : { postId: item.id }),
+            text: `đã trả lời bình luận của bạn: ${notifDesc}`,
+            link: `./reels.html?id=${encodeURIComponent(item.id)}`
+          }).catch(() => {});
+        }
+        if (item.source === "story") {
+          if (item.authorUid && !notifiedUids.has(item.authorUid)) {
+            notifiedUids.add(item.authorUid);
+            const chatId = getChatId(me.uid, item.authorUid);
+            const msgPayload = {
+              senderUid: me.uid,
+              text,
+              storyReply: {
+                storyId: item.id,
+                type: "video",
+                previewText: (item.caption || "Video").slice(0, 80)
+              },
+              createdAt: serverTimestamp()
+            };
+            if (imageUrl) msgPayload.imageUrl = imageUrl;
+            if (videoUrl) {
+              msgPayload.videoUrl = videoUrl;
+              if (videoPoster) msgPayload.videoPoster = videoPoster;
+            }
+            await addDoc(collection(db, "messages", chatId, "items"), msgPayload);
+            pushNotification(item.authorUid, {
+              fromUid: me.uid,
+              fromName: me.name,
+              fromAvatar: me.avatar || DEFAULT_AVATAR,
+              type: "message",
+              storyId: item.id,
+              text: `đã bình luận video của bạn: ${notifDesc}`,
+              link: `./messages.html?uid=${encodeURIComponent(me.uid)}`
+            }).catch(() => {});
+          }
+          await updateDoc(doc(db, "stories", item.id), {
+            replies: arrayUnion(commentObj)
+          });
+        } else {
+          await updateDoc(doc(db, "posts", item.id), {
+            comments: arrayUnion(commentObj)
+          });
+          if (item.authorUid && !notifiedUids.has(item.authorUid)) {
+            notifiedUids.add(item.authorUid);
+            pushNotification(item.authorUid, {
+              fromUid: me.uid,
+              fromName: me.name,
+              fromAvatar: me.avatar || DEFAULT_AVATAR,
+              type: "comment",
+              postId: item.id,
+              text: `đã bình luận video của bạn: ${notifDesc}`,
+              link: `./reels.html?id=${encodeURIComponent(item.id)}`
+            }).catch(() => {});
+          }
+        }
+        rrInput.value = "";
+        clearRrAttachment();
+        clearRrReplyTarget();
+        showToast("Đã gửi bình luận!");
+      } catch (err) {
+        showToast(friendlyError(err));
+      } finally {
+        rrInput.disabled = false;
+        rrSendBtn.disabled = false;
+        syncRrState();
+      }
+    };
+
+    function syncReelDynamicState(card, item) {
+      const { count: rxCount, myKey, myReactionObj } = getItemReactionsInfo(item);
+      const comments = getItemCommentsList(item);
+      const savedBy = Array.isArray(item.raw?.savedBy) ? item.raw.savedBy : [];
+      const sharesCount = Number(item.raw?.sharesCount) || 0;
+      const saved = Boolean(me && !isGuestUser(me) && savedBy.includes(me.uid));
+
+      const likeBtn = card.querySelector(".btn-reel-like");
+      if (likeBtn) {
+        likeBtn.classList.toggle("liked", Boolean(myReactionObj));
+        likeBtn.classList.toggle("reacted", Boolean(myReactionObj));
+        likeBtn.dataset.myReact = myKey || "";
+        likeBtn.title = myReactionObj ? myReactionObj.label : "Thả cảm xúc";
+        likeBtn.setAttribute("aria-label", myReactionObj ? myReactionObj.label : "Thả cảm xúc");
+        likeBtn.querySelector(".twin-reel-act-icon").innerHTML = myReactionObj
+          ? renderReactionIcon(myReactionObj.key, "twin-reel-rx-active")
+          : ICON.heart;
+        const countEl = likeBtn.querySelector(".twin-reel-act-count");
+        countEl.textContent = formatCompactCount(rxCount);
+        countEl.style.color = myReactionObj ? myReactionObj.color : "";
+      }
+      const replyBtn = card.querySelector(".btn-reel-reply");
+      if (replyBtn) {
+        replyBtn.querySelector(".twin-reel-act-count").textContent = String(comments.length);
+      }
+      const saveBtn = card.querySelector(".btn-reel-save");
+      if (saveBtn) {
+        saveBtn.classList.toggle("saved", saved);
+        saveBtn.querySelector(".twin-reel-act-icon").innerHTML = saved ? ICON.bookmarkFilled : ICON.bookmark;
+        saveBtn.querySelector(".twin-reel-act-count").textContent = String(savedBy.length);
+      }
+      const shareBtn = card.querySelector(".btn-reel-share");
+      if (shareBtn) {
+        shareBtn.querySelector(".twin-reel-act-count").textContent = String(sharesCount);
+      }
+      if (replyingItemKey === item.key && replyModal.classList.contains("open")) {
+        renderReplyModalContent(item);
+      }
+    }
+
+    function createReelCard(item) {
+      const card = document.createElement("article");
+      card.className = "twin-reel-card";
+      card.dataset.reelKey = item.key;
+      card.dataset.reelId = item.id;
+
+      const poster = item.videoPoster || getVideoPosterUrl(item.videoUrl);
+      const durText = item.duration ? formatDuration(item.duration) : "";
+      const canManage = Boolean(me && !isGuestUser(me) && (me.uid === item.authorUid || isUserAdmin(me)));
+      const privMeta = getStoryPrivacyMeta(item.privacy);
+
+      card.innerHTML = `
+        <div class="twin-reel-frame">
+          <video
+            class="twin-reel-video"
+            src="${escapeHtml(item.videoUrl)}"
+            ${poster ? `poster="${escapeHtml(poster)}"` : ""}
+            playsinline
+            loop
+            muted
+            preload="metadata"
+          ></video>
+
+          <div class="twin-reel-play-indicator" aria-hidden="true">${ICON.play}</div>
+
+          <div class="twin-reel-2x-pill" aria-hidden="true">⚡ Đang tua nhanh 2x</div>
+          <div class="twin-reel-heart-layer" aria-hidden="true"></div>
+
+          <div class="twin-reel-top-bar">
+            <button type="button" class="twin-btn twin-btn-primary twin-btn-sm twin-reel-upload-btn btn-reel-upload" title="Đăng video mới">+ Đăng video</button>
+          </div>
+
+          <div class="twin-reel-utility-btns">
+            <button type="button" class="twin-reel-top-btn twin-reel-speed-btn btn-reel-speed" title="Tốc độ phát (1x / 1.5x / 2x)">${globalSpeed}x</button>
+            <button type="button" class="twin-reel-top-btn btn-reel-clean" title="Chế độ xem sạch (Ẩn/Hiện chữ)" aria-label="Chế độ xem sạch">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5-9.5-6.5-9.5-6.5Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+            </button>
+            <button type="button" class="twin-reel-top-btn btn-reel-mute" title="Bật âm thanh" aria-label="Âm thanh">${globalMuted ? ICON.muted : ICON.sound}</button>
+          </div>
+
+          <div class="twin-reel-rail">
+            <div class="twin-reel-react-wrap">
+              <div class="twin-react-picker twin-reel-react-picker">
+                ${REACTIONS.map(
+                  (r) =>
+                    `<button type="button" class="twin-react-emoji btn-reel-react-pick" data-react="${r.key}" title="${r.label}" aria-label="${r.label}"><img class="twin-rx-picker-img" src="${r.icon}" alt="${r.label}" draggable="false" /><span class="twin-react-tip">${r.label}</span></button>`
+                ).join("")}
+              </div>
+              <button type="button" class="twin-reel-act-btn btn-reel-like" title="Thả cảm xúc" aria-label="Thả cảm xúc">
+                <span class="twin-reel-act-icon">${ICON.heart}</span>
+                <span class="twin-reel-act-count">0</span>
+              </button>
+            </div>
+            <button type="button" class="twin-reel-act-btn btn-reel-reply" title="Bình luận">
+              <span class="twin-reel-act-icon">${ICON.reply}</span>
+              <span class="twin-reel-act-count">0</span>
+            </button>
+            <button type="button" class="twin-reel-act-btn btn-reel-save" title="Lưu">
+              <span class="twin-reel-act-icon">${ICON.bookmark}</span>
+              <span class="twin-reel-act-count">0</span>
+            </button>
+            <button type="button" class="twin-reel-act-btn btn-reel-share" title="Chia sẻ">
+              <span class="twin-reel-act-icon">${ICON.share}</span>
+              <span class="twin-reel-act-count">0</span>
+            </button>
+            ${
+              canManage
+                ? `<button type="button" class="twin-reel-act-btn btn-reel-del" title="Xóa video">
+                    <span class="twin-reel-act-icon">${ICON.trash}</span>
+                  </button>`
+                : ""
+            }
+            <div class="twin-reel-disc" title="Âm thanh gốc">
+              <img src="${escapeHtml(item.authorAvatar)}" alt="" />
+            </div>
+          </div>
+
+          <div class="twin-reel-meta">
+            <a href="./profile.html?uid=${encodeURIComponent(item.authorUid)}" class="twin-reel-author">
+              <img class="twin-avatar twin-avatar-sm" src="${escapeHtml(item.authorAvatar)}" alt="" />
+              <div style="min-width:0;">
+                <div class="twin-reel-author-name twin-name-with-badge"><span>${escapeHtml(item.authorName)}</span>${renderAdminIconHtml(item.authorUid)}</div>
+                <div class="twin-reel-time">${escapeHtml(formatTime(item.createdAt))} · ${escapeHtml(privMeta.label)}</div>
+              </div>
+            </a>
+            ${item.caption ? `<p class="twin-reel-caption">${escapeHtml(item.caption)}</p>` : ""}
+          </div>
+
+          <div class="twin-reel-controls-bar">
+            <div class="twin-reel-scrubber" title="Kéo để tua video" role="slider" aria-label="Tiến độ video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="twin-reel-scrubber-track">
+                <div class="twin-reel-scrubber-fill"></div>
+              </div>
+            </div>
+            <div class="twin-reel-controls-row">
+              <button type="button" class="twin-reel-play-btn btn-reel-play-toggle" title="Phát / Tạm dừng" aria-label="Phát / Tạm dừng">${ICON.playSm}</button>
+              <span class="twin-reel-clock">00:00 / ${item.duration ? formatReelClock(item.duration) : "00:00"}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const frame = card.querySelector(".twin-reel-frame");
+      const video = card.querySelector("video");
+      const playIndicator = card.querySelector(".twin-reel-play-indicator");
+      const speedPill = card.querySelector(".twin-reel-2x-pill");
+      const heartLayer = card.querySelector(".twin-reel-heart-layer");
+      const discEl = card.querySelector(".twin-reel-disc");
+      const scrubber = card.querySelector(".twin-reel-scrubber");
+      const scrubberFill = card.querySelector(".twin-reel-scrubber-fill");
+      const playToggleBtn = card.querySelector(".btn-reel-play-toggle");
+      const clockEl = card.querySelector(".twin-reel-clock");
+
+      video.loop = true;
+      video.playbackRate = globalSpeed;
+      if (cleanMode) frame.classList.add("clean-mode");
+
+      const applyReelOrientation = () => {
+        const vw = video.videoWidth || Number(item.videoWidth) || 0;
+        const vh = video.videoHeight || Number(item.videoHeight) || 0;
+        if (!vw || !vh) return;
+        const ratio = vw / vh;
+        const isLandscape = vw > vh * 1.05;
+        frame.style.setProperty("--video-ar", `${vw} / ${vh}`);
+        frame.style.setProperty("--video-ratio", String(ratio));
+        frame.classList.toggle("is-landscape", isLandscape);
+        frame.classList.toggle("is-portrait", !isLandscape);
+      };
+      if (item.videoWidth && item.videoHeight) applyReelOrientation();
+      if (video.readyState >= 1) applyReelOrientation();
+      video.addEventListener("loadedmetadata", applyReelOrientation);
+
+      const spawnTapHeart = (clientX, clientY) => {
+        const rect = frame.getBoundingClientRect();
+        const x = clientX ? clientX - rect.left : rect.width / 2;
+        const y = clientY ? clientY - rect.top : rect.height / 2;
+        const h = document.createElement("span");
+        h.className = "twin-reel-tap-heart";
+        h.style.left = `${x}px`;
+        h.style.top = `${y}px`;
+        h.innerHTML = `<svg width="74" height="74" viewBox="0 0 24 24" fill="#ff3040" stroke="#ffffff" stroke-width="1.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+        heartLayer.appendChild(h);
+        setTimeout(() => h.remove(), 750);
+      };
+
+      const setReelReaction = async (reactionKey = "love", { onlyAdd = false } = {}) => {
+        if (!requireMemberAction(me, "thả cảm xúc video")) return;
+        const latest = findLatestItem(item.key) || item;
+        const { myKey } = getItemReactionsInfo(latest);
+        if (onlyAdd && myKey) return;
+        const targetKey = reactionKey || "love";
+        const removing = !onlyAdd && myKey === targetKey;
+        const rxObj = REACTIONS.find((r) => r.key === targetKey) || REACTIONS[0];
+        try {
+          if (latest.source === "story") {
+            const storyRef = doc(db, "stories", latest.id);
+            try {
+              await updateDoc(storyRef, {
+                [`reactions.${me.uid}`]: removing ? deleteField() : targetKey,
+                likes: removing ? arrayRemove(me.uid) : arrayUnion(me.uid)
+              });
+            } catch (storyErr) {
+              if (storyErr?.code === "permission-denied") {
+                await updateDoc(storyRef, {
+                  likes: removing ? arrayRemove(me.uid) : arrayUnion(me.uid)
+                });
+              } else {
+                throw storyErr;
+              }
+            }
+            if (!removing && latest.authorUid && latest.authorUid !== me.uid) {
+              pushNotification(latest.authorUid, {
+                fromUid: me.uid,
+                fromName: me.name,
+                fromAvatar: me.avatar || DEFAULT_AVATAR,
+                type: "reaction",
+                storyId: latest.id,
+                text: `đã bày tỏ cảm xúc ${rxObj.emoji} về video của bạn.`,
+                link: `./reels.html?id=${encodeURIComponent(latest.id)}`
+              }).catch(() => {});
+            }
+          } else {
+            await updateDoc(doc(db, "posts", latest.id), {
+              [`reactions.${me.uid}`]: removing ? deleteField() : targetKey
+            });
+            if (!removing && latest.authorUid && latest.authorUid !== me.uid) {
+              pushNotification(latest.authorUid, {
+                fromUid: me.uid,
+                fromName: me.name,
+                fromAvatar: me.avatar || DEFAULT_AVATAR,
+                type: "reaction",
+                postId: latest.id,
+                text: `đã bày tỏ cảm xúc ${rxObj.emoji} về video của bạn.`,
+                link: `./reels.html?id=${encodeURIComponent(latest.id)}`
+              }).catch(() => {});
+            }
+          }
+        } catch (err) {
+          if (!onlyAdd) showToast(friendlyError(err));
+        }
+      };
+
+      const syncPlaybackUi = () => {
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : (item.duration || 0);
+        const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+        if (clockEl) {
+          clockEl.textContent = `${formatReelClock(cur)} / ${formatReelClock(dur)}`;
+        }
+        if (dur > 0) {
+          const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
+          scrubberFill.style.width = `${pct}%`;
+          scrubber.setAttribute("aria-valuenow", String(Math.round(pct)));
+        }
+      };
+
+      const syncPlayButtonIcon = () => {
+        if (!playToggleBtn) return;
+        playToggleBtn.innerHTML = video.paused ? ICON.playSm : ICON.pauseSm;
+        playToggleBtn.title = video.paused ? "Phát video" : "Tạm dừng";
+        playToggleBtn.setAttribute("aria-label", video.paused ? "Phát video" : "Tạm dừng");
+      };
+
+      video.addEventListener("loadedmetadata", syncPlaybackUi);
+      video.addEventListener("durationchange", syncPlaybackUi);
+      video.addEventListener("timeupdate", syncPlaybackUi);
+      video.addEventListener("seeked", syncPlaybackUi);
+      video.addEventListener("play", () => {
+        playIndicator.classList.remove("visible");
+        discEl?.classList.add("spinning");
+        syncPlayButtonIcon();
+      });
+      video.addEventListener("pause", () => {
+        discEl?.classList.remove("spinning");
+        syncPlayButtonIcon();
+      });
+      syncPlayButtonIcon();
+
+      playToggleBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (video.paused) {
+          video.play().catch(() => {});
+          playIndicator.classList.remove("visible");
+        } else {
+          video.pause();
+          playIndicator.classList.add("visible");
+        }
+      });
+
+      const seekFromPointer = (clientX) => {
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+        const rect = scrubber.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        video.currentTime = ratio * video.duration;
+        scrubberFill.style.width = `${ratio * 100}%`;
+        if (clockEl) {
+          clockEl.textContent = `${formatReelClock(video.currentTime)} / ${formatReelClock(video.duration)}`;
+        }
+      };
+
+      let scrubbing = false;
+      scrubber.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        scrubbing = true;
+        scrubber.classList.add("dragging");
+        try { scrubber.setPointerCapture(e.pointerId); } catch {}
+        seekFromPointer(e.clientX);
+      });
+      scrubber.addEventListener("pointermove", (e) => {
+        if (!scrubbing) return;
+        e.stopPropagation();
+        seekFromPointer(e.clientX);
+      });
+      const endScrub = (e) => {
+        if (!scrubbing) return;
+        scrubbing = false;
+        scrubber.classList.remove("dragging");
+        try { scrubber.releasePointerCapture(e.pointerId); } catch {}
+      };
+      scrubber.addEventListener("pointerup", endScrub);
+      scrubber.addEventListener("pointercancel", endScrub);
+      scrubber.addEventListener("click", (e) => {
+        e.stopPropagation();
+        seekFromPointer(e.clientX);
+      });
+
+      let holdTimer = null;
+      let wasHolding2x = false;
+      let lastTapTime = 0;
+      let singleTapTimer = null;
+
+      const releaseHold2x = () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        if (video.dataset.holding2x === "1") {
+          delete video.dataset.holding2x;
+          video.playbackRate = globalSpeed;
+          speedPill.classList.remove("visible");
+          setTimeout(() => { wasHolding2x = false; }, 60);
+        }
+      };
+
+      video.addEventListener("pointerdown", () => {
+        wasHolding2x = false;
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          if (!video.paused) {
+            wasHolding2x = true;
+            video.dataset.holding2x = "1";
+            video.playbackRate = 2;
+            speedPill.classList.add("visible");
+          }
+        }, 360);
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
+        video.addEventListener(ev, releaseHold2x)
+      );
+
+      video.addEventListener("click", (e) => {
+        if (wasHolding2x) return;
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          clearTimeout(singleTapTimer);
+          lastTapTime = 0;
+          spawnTapHeart(e.clientX, e.clientY);
+          if (me && !isGuestUser(me)) setReelReaction("love", { onlyAdd: true });
+          return;
+        }
+        lastTapTime = now;
+        singleTapTimer = setTimeout(() => {
+          if (video.paused) {
+            video.play().catch(() => {});
+            playIndicator.classList.remove("visible");
+          } else {
+            video.pause();
+            playIndicator.classList.add("visible");
+          }
+        }, 230);
+      });
+
+      const uploadBtn = card.querySelector(".btn-reel-upload");
+      if (uploadBtn) {
+        uploadBtn.onclick = (e) => {
+          e.stopPropagation();
+          openUploadModal();
+        };
+      }
+
+      card.querySelector(".btn-reel-speed").onclick = (e) => {
+        e.stopPropagation();
+        globalSpeed = globalSpeed === 1 ? 1.5 : globalSpeed === 1.5 ? 2 : 1;
+        syncAllSpeedButtons();
+        showToast(`Tốc độ phát: ${globalSpeed}x`);
+      };
+
+      card.querySelector(".btn-reel-clean").onclick = (e) => {
+        e.stopPropagation();
+        cleanMode = !cleanMode;
+        syncCleanModeUi();
+      };
+
+      card.querySelector(".btn-reel-mute").onclick = (e) => {
+        e.stopPropagation();
+        globalMuted = !globalMuted;
+        syncAllMuteButtons();
+        if (!globalMuted && video.paused) {
+          video.play().catch(() => {});
+          playIndicator.classList.remove("visible");
+        }
+      };
+
+      const reelReactWrap = card.querySelector(".twin-reel-react-wrap");
+      const reelLikeBtn = card.querySelector(".btn-reel-like");
+      if (reelReactWrap && reelLikeBtn) {
+        let rxPressTimer = null;
+        let rxLongPressed = false;
+        reelLikeBtn.addEventListener(
+          "touchstart",
+          () => {
+            rxLongPressed = false;
+            rxPressTimer = setTimeout(() => {
+              rxLongPressed = true;
+              document.querySelectorAll(".twin-reel-react-wrap.open").forEach((other) => {
+                if (other !== reelReactWrap) other.classList.remove("open");
+              });
+              reelReactWrap.classList.add("open");
+            }, 340);
+          },
+          { passive: true }
+        );
+        ["touchend", "touchmove", "touchcancel"].forEach((ev) =>
+          reelLikeBtn.addEventListener(ev, () => clearTimeout(rxPressTimer), { passive: true })
+        );
+        reelLikeBtn.addEventListener("contextmenu", (e) => {
+          if (rxLongPressed) e.preventDefault();
+        });
+        reelLikeBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (rxLongPressed) {
+            rxLongPressed = false;
+            return;
+          }
+          const currentKey = reelLikeBtn.dataset.myReact || "";
+          setReelReaction(currentKey || "love");
+        };
+        reelReactWrap.querySelectorAll(".btn-reel-react-pick").forEach((pickBtn) => {
+          pickBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            reelReactWrap.classList.remove("open");
+            setReelReaction(pickBtn.dataset.react || "love");
+          });
+        });
+      }
+
+      card.querySelector(".btn-reel-reply").onclick = (e) => {
+        e.stopPropagation();
+        const latest = findLatestItem(item.key) || item;
+        openReplyModal(latest);
+      };
+
+      card.querySelector(".btn-reel-save").onclick = async (e) => {
+        e.stopPropagation();
+        if (!requireMemberAction(me, "lưu video")) return;
+        const latest = findLatestItem(item.key) || item;
+        const savedBy = Array.isArray(latest.raw?.savedBy) ? latest.raw.savedBy : [];
+        const already = savedBy.includes(me.uid);
+        const colName = latest.source === "story" ? "stories" : "posts";
+        const userField = latest.source === "story" ? "savedStories" : "savedPosts";
+        try {
+          await updateDoc(doc(db, colName, latest.id), {
+            savedBy: already ? arrayRemove(me.uid) : arrayUnion(me.uid)
+          });
+          updateDoc(doc(db, "users", me.uid), {
+            [userField]: already ? arrayRemove(latest.id) : arrayUnion(latest.id)
+          }).catch(() => {});
+          showToast(already ? "Đã bỏ lưu video." : "Đã lưu video!");
+        } catch (err) {
+          showToast(friendlyError(err));
+        }
+      };
+
+      card.querySelector(".btn-reel-share").onclick = async (e) => {
+        e.stopPropagation();
+        const url = new URL("./reels.html", window.location.href);
+        url.search = `?id=${encodeURIComponent(item.id)}`;
+        try {
+          await navigator.clipboard.writeText(url.href);
+          showToast("Đã sao chép liên kết video!");
+        } catch {
+          window.prompt("Sao chép liên kết:", url.href);
+        }
+        if (me && !isGuestUser(me)) {
+          const colName = item.source === "story" ? "stories" : "posts";
+          updateDoc(doc(db, colName, item.id), { sharesCount: increment(1) }).catch(() => {});
+        }
+      };
+
+      const delBtn = card.querySelector(".btn-reel-del");
+      if (delBtn) {
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          if (!(await twinConfirm({ title: "Xóa video", message: "Bạn có chắc muốn xóa video này?", confirmText: "Xóa" }))) return;
+          try {
+            const colName = item.source === "story" ? "stories" : "posts";
+            await deleteDoc(doc(db, colName, item.id));
+            showToast("Đã xóa video.");
+          } catch (err) {
+            showToast(friendlyError(err));
+          }
+        };
+      }
+
+      syncReelDynamicState(card, item);
+      return card;
+    }
+
+    function mergeAndRenderVideos() {
+      const cfg = getSiteSettings();
+      const maxAgeMs = (cfg.storyDurationHours || 24) * 3600000;
+      const now = Date.now();
+
+      const storyItems = rawVideoStories
+        .filter((s) => {
+          if (!(s.type === "video" || s.videoUrl)) return false;
+          if (!canViewStory(s, me)) return false;
+          const ts = toMillis(s.createdAt);
+          if (!ts) return true;
+          return now - ts <= maxAgeMs;
+        })
+        .map(normalizeStoryToVideoItem);
+
+      const postItems = rawVideoPosts
+        .filter((p) => Boolean(p.videoUrl) && canViewPost(p, me))
+        .map(normalizePostToVideoItem);
+
+      unifiedVideos = [...postItems, ...storyItems].sort(
+        (a, b) => (toMillis(b.createdAt) || now) - (toMillis(a.createdAt) || now)
+      );
+
+      renderUnifiedFeed(unifiedVideos);
+    }
+
+    function renderUnifiedFeed(items) {
+      if (!items.length) {
+        if (!storiesLoaded || !postsLoaded) return;
+        renderedReelMap.clear();
+        navArrows.style.display = "none";
+        const guest = isGuestUser(me);
+        scroller.innerHTML = `
+          <div class="twin-card twin-reels-empty">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3);margin-bottom:10px;"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18"/><path d="M8.5 3 11 9"/><path d="M14.5 3 17 9"/><polygon points="10.2 12.2 15.5 15.2 10.2 18.2 10.2 12.2" fill="currentColor" stroke="none"/></svg>
+            <h3 style="font-size:17px;font-weight:700;margin-bottom:6px;">Chưa có video nào</h3>
+            <p class="twin-post-meta" style="margin-bottom:16px;">Tải lên video để chia sẻ cùng mọi người trên Twin.</p>
+            ${guest ? `<a href="./login.html" class="twin-btn twin-btn-primary">Đăng nhập để đăng video</a>` : `<button type="button" id="reels-empty-upload" class="twin-btn twin-btn-primary">Đăng video</button>`}
+          </div>
+        `;
+        const emptyBtn = document.getElementById("reels-empty-upload");
+        if (emptyBtn) emptyBtn.onclick = () => openUploadModal();
+        return;
+      }
+
+      [...scroller.children].forEach((ch) => {
+        if (!ch.dataset.reelKey) ch.remove();
+      });
+
+      const seen = new Set();
+      let prev = null;
+      items.forEach((item) => {
+        let card = renderedReelMap.get(item.key);
+        if (!card) {
+          card = createReelCard(item);
+          renderedReelMap.set(item.key, card);
+        } else {
+          syncReelDynamicState(card, item);
+        }
+        seen.add(item.key);
+        const want = prev ? prev.nextSibling : scroller.firstChild;
+        if (card !== want) scroller.insertBefore(card, want);
+        prev = card;
+      });
+      for (const [key, card] of renderedReelMap) {
+        if (!seen.has(key)) {
+          card.remove();
+          renderedReelMap.delete(key);
+        }
+      }
+
+      navArrows.style.display = items.length > 1 ? "flex" : "none";
+      setupReelAutoPlay();
+
+      if (targetReelId) {
+        const targetCard = scroller.querySelector(`.twin-reel-card[data-reel-id="${CSS.escape(targetReelId)}"]`);
+        if (targetCard) {
+          targetReelId = "";
+          requestAnimationFrame(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }));
+        } else if (storiesLoaded && postsLoaded) {
+          const missingId = targetReelId;
+          targetReelId = "";
+          focusVideoById(missingId);
+        }
+      }
+    }
+
+    async function focusVideoById(videoId) {
+      if (!videoId) return;
+      const existing = scroller.querySelector(`.twin-reel-card[data-reel-id="${CSS.escape(videoId)}"]`);
+      if (existing) {
+        requestAnimationFrame(() => existing.scrollIntoView({ behavior: "smooth", block: "start" }));
+        return;
+      }
+      targetReelId = videoId;
+      try {
+        const postSnap = await getDoc(doc(db, "posts", videoId));
+        if (postSnap.exists()) {
+          const p = { id: postSnap.id, ...postSnap.data() };
+          if (p.videoUrl && !rawVideoPosts.some((x) => x.id === p.id)) {
+            rawVideoPosts = [p, ...rawVideoPosts];
+            mergeAndRenderVideos();
+            return;
+          }
+        }
+        const storySnap = await getDoc(doc(db, "stories", videoId));
+        if (storySnap.exists()) {
+          const s = { id: storySnap.id, ...storySnap.data() };
+          if ((s.type === "video" || s.videoUrl) && !rawVideoStories.some((x) => x.id === s.id)) {
+            rawVideoStories = [s, ...rawVideoStories];
+            mergeAndRenderVideos();
+          }
+        }
+      } catch {}
+    }
+
+    window.addEventListener("twin-open-reel", (e) => {
+      if (e.detail?.reelId) focusVideoById(e.detail.reelId);
+    });
+
+    window.addEventListener("twin-open-upload-video", () => {
+      openUploadModal();
+    });
+
+    window.addEventListener("twin-site-settings-changed", () => {
+      updateUploadPolicyUi();
+      mergeAndRenderVideos();
+    });
+
+    initTwinPage({
+      requireAuth: true,
+      onReady: (user) => {
+        me = user;
+        if (!me) return;
+        const guest = isGuestUser(me);
+        updateUploadPolicyUi();
+
+        if (new URLSearchParams(window.location.search).get("upload") === "1") {
+          try {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("upload");
+            history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+          } catch {}
+          setTimeout(() => openUploadModal(), 120);
+        }
+
+        onSnapshot(query(collection(db, "stories"), orderBy("createdAt", "desc"), limit(80)), (snap) => {
+          rawVideoStories = [];
+          snap.forEach((d) => {
+            const s = { id: d.id, ...d.data() };
+            if (s.type === "video" || s.videoUrl) rawVideoStories.push(s);
+          });
+          storiesLoaded = true;
+          mergeAndRenderVideos();
+        }, (err) => {
+          storiesLoaded = true;
+          if (guest && err?.code === "permission-denied") {
+            mergeAndRenderVideos();
+            return;
+          }
+          showToast(friendlyError(err));
+        });
+
+        onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(200)), (snap) => {
+          rawVideoPosts = [];
+          snap.forEach((d) => {
+            const p = { id: d.id, ...d.data() };
+            if (p.videoUrl) rawVideoPosts.push(p);
+          });
+          postsLoaded = true;
+          mergeAndRenderVideos();
+        }, (err) => {
+          postsLoaded = true;
+          if (guest && err?.code === "permission-denied") {
+            mergeAndRenderVideos();
+            return;
+          }
+          showToast(friendlyError(err));
+        });
+      }
+    });
+  </script>
+</body>
+</html>
