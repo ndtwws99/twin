@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twin - Khám phá Video & Tin nhanh 30s</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        pinterest: {
+                            red: '#E60023',
+                            hover: '#AD081B',
+                            light: '#FFE2E6',
+                            gray: '#EFEFEF',
+                            dark: '#111111'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="text-pinterest-dark antialiased flex select-none bg-black">
+
+    <!-- ==================== 1. LEFT SIDEBAR DESKTOP 72PX ==================== -->
+    <aside class="hidden md:flex w-[72px] h-full bg-white border-r border-gray-100 flex-col items-center justify-between py-4 shrink-0 z-40">
+        <!-- Cụm icon phía trên -->
+        <div class="flex flex-col items-center gap-3.5 w-full">
+            <!-- Logo thương hiệu Twin -->
+            <button onclick="resetFilters()" class="w-12 h-12 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors relative group">
+                <div class="w-9 h-9 rounded-full bg-pinterest-red flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 7h14"/>
+                        <path d="M9.5 7v11"/>
+                        <path d="M14.5 7v11"/>
+                    </svg>
+                </div>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Twin
+                </span>
+            </button>
+
+            <!-- Trang chủ -->
+            <button onclick="resetFilters()" id="nav-home" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center transition-colors relative group">
+                <svg class="w-6 h-6 text-pinterest-dark fill-current" viewBox="0 0 24 24">
+                    <path d="M12 2.1L1 12h3v9h7v-6h2v6h7v-9h3L12 2.1z"/>
+                </svg>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Trang chủ
+                </span>
+            </button>
+
+            <!-- Tìm kiếm -->
+            <div class="relative flex items-center justify-center">
+                <button onclick="toggleDesktopSearchPopover()" id="nav-search-btn" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-800 transition-colors relative group">
+                    <i data-lucide="search" class="w-6 h-6 stroke-[2.2]"></i>
+                    <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                        Tìm kiếm
+                    </span>
+                </button>
+
+                <!-- Popover tìm kiếm -->
+                <div id="desktop-search-popover" class="hidden absolute left-[68px] top-1/2 -translate-y-1/2 w-80 bg-white rounded-full shadow-2xl border border-gray-200 p-1.5 flex items-center gap-2 z-50">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-500 ml-3 shrink-0"></i>
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Tìm Video, Tin 30s, tác giả..."
+                        oninput="handleSearch(this.value)"
+                        class="flex-1 bg-transparent text-sm text-gray-900 placeholder-gray-500 outline-none py-1.5"
+                    >
+                    <button id="clear-search" onclick="clearSearch()" class="hidden p-1.5 rounded-full hover:bg-gray-100 text-gray-500">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="toggleDesktopSearchPopover(true)" title="Đóng tìm kiếm" class="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 mr-0.5">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tạo bài đăng -->
+            <button onclick="openCreateModal()" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-800 transition-colors relative group">
+                <div class="w-6 h-6 rounded-[7px] border-2 border-gray-800 flex items-center justify-center group-hover:border-pinterest-red group-hover:text-pinterest-red transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                </div>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Tạo bài đăng mới
+                </span>
+            </button>
+
+            <!-- Thông báo -->
+            <button onclick="showToast('Bạn có 3 lượt thích mới trên Video & Tin 30s!')" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-800 transition-colors relative group">
+                <i data-lucide="bell" class="w-6 h-6 stroke-[2]"></i>
+                <span class="w-2 h-2 rounded-full bg-pinterest-red absolute top-3 right-3.5"></span>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Thông báo
+                </span>
+            </button>
+
+            <!-- Bình luận -->
+            <button onclick="openCommentsForCurrent()" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-800 transition-colors relative group">
+                <i data-lucide="message-circle" class="w-6 h-6 stroke-[2]"></i>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Tin nhắn & Bình luận
+                </span>
+            </button>
+        </div>
+
+        <!-- Cụm icon phía dưới -->
+        <div class="flex flex-col items-center gap-3 w-full">
+            <!-- Avatar D -->
+            <button onclick="openCreateModal()" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center transition-colors relative group">
+                <div class="w-9 h-9 rounded-full bg-fuchsia-200 hover:bg-fuchsia-300 text-fuchsia-900 font-bold text-sm flex items-center justify-center shadow-sm transition-colors">
+                    D
+                </div>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Tài khoản của bạn (D)
+                </span>
+            </button>
+
+            <!-- Cài đặt / Khôi phục dữ liệu mẫu -->
+            <button onclick="confirmResetDemo()" class="w-12 h-12 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-800 transition-colors relative group">
+                <i data-lucide="settings" class="w-6 h-6 stroke-[2]"></i>
+                <span class="pin-tooltip absolute left-[64px] bg-pinterest-dark text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-50">
+                    Khôi phục dữ liệu mẫu
+                </span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ==================== 2. KHUNG CHÍNH TRÀN VIỀN 100% ==================== -->
+    <div class="flex-1 flex flex-col h-full min-w-0 bg-black relative">
+
+        <!-- TOP HEADER FLOATING TRÊN MOBILE (<768px) -->
+        <header class="md:hidden fixed top-0 inset-x-0 z-30 bg-gradient-to-b from-black/80 via-black/40 to-transparent px-3.5 pt-3 pb-4 pointer-events-none">
+            <div class="flex items-center justify-between gap-2.5 pointer-events-auto">
+                <button onclick="resetFilters()" class="flex items-center gap-2 bg-black/40 backdrop-blur-md pr-3 pl-1 py-1 rounded-full border border-white/15">
+                    <span class="w-7 h-7 rounded-full bg-pinterest-red flex items-center justify-center text-white shadow-sm shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 7h14"/>
+                            <path d="M9.5 7v11"/>
+                            <path d="M14.5 7v11"/>
+                        </svg>
+                    </span>
+                    <span class="font-display font-bold text-sm text-white tracking-tight">Twin</span>
+                </button>
+
+                <button onclick="toggleMobileSearchBar()" class="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Thanh tìm kiếm Mobile -->
+            <div id="mobile-search-bar" class="hidden mt-2.5 pointer-events-auto">
+                <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-300 absolute left-3.5 pointer-events-none"></i>
+                    <input
+                        type="text"
+                        id="mobile-search-input"
+                        placeholder="Tìm Video, Tin 30s, tác giả..."
+                        oninput="handleSearch(this.value)"
+                        class="w-full h-10 bg-black/75 backdrop-blur-lg border border-white/20 rounded-full pl-10 pr-10 text-sm text-white placeholder-gray-300 outline-none"
+                    >
+                    <button onclick="toggleMobileSearchBar(true)" class="absolute right-2.5 p-1 text-gray-300 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== 3. VÙNG HIỂN THỊ VIDEO & TIN 30S ==================== -->
+        <main id="stage-viewport" class="flex-1 w-full h-full relative overflow-hidden bg-[#181818]">
+            <div id="tiktok-feed" class="tiktok-feed-container w-full h-full">
+                <!-- Danh sách bài đăng được render tự động từ js/app.js -->
+            </div>
+
+            <!-- Trạng thái trống -->
+            <div id="empty-state" class="hidden absolute inset-0 flex-col items-center justify-center bg-[#181818] text-white p-6 text-center z-20">
+                <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-gray-300 mb-3">
+                    <i data-lucide="search-x" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white">Không tìm thấy nội dung phù hợp</h3>
+                <p class="text-sm text-gray-400 mt-1 mb-4">Hãy thử từ khóa khác hoặc tạo ngay Video / Tin 30s mới.</p>
+                <button onclick="resetFilters()" class="px-5 py-2.5 rounded-full bg-pinterest-red text-white text-sm font-semibold hover:bg-pinterest-hover transition-colors">
+                    Quay lại dòng thời gian
+                </button>
+            </div>
+
+            <!-- Cụm nút điều hướng Lên / Xuống -->
+            <div class="flex flex-col gap-3 fixed right-3 md:right-5 top-1/2 -translate-y-1/2 z-30">
+                <button onclick="scrollFeedBy(-1)" title="Bài trước (Mũi tên lên)" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md active:scale-95 text-white flex items-center justify-center shadow-lg transition-all">
+                    <i data-lucide="chevron-up" class="w-5 h-5"></i>
+                </button>
+                <button onclick="scrollFeedBy(1)" title="Bài tiếp theo (Mũi tên xuống)" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md active:scale-95 text-white flex items-center justify-center shadow-lg transition-all">
+                    <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR TRÊN MOBILE (<768px) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-black/95 backdrop-blur-lg border-t border-white/10 pb-safe">
+            <div class="h-14 px-4 flex items-center justify-around text-white">
+                <button onclick="resetFilters()" class="flex flex-col items-center justify-center gap-0.5 flex-1 py-1 text-white">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-semibold">Trang chủ</span>
+                </button>
+
+                <button onclick="openCreateModal()" class="flex items-center justify-center flex-1">
+                    <div class="w-12 h-8 rounded-xl bg-pinterest-red text-white flex items-center justify-center shadow-md active:scale-95 transition-transform">
+                        <i data-lucide="plus" class="w-5 h-5 stroke-[2.8]"></i>
+                    </div>
+                </button>
+
+                <button onclick="showToast('Tài khoản Twin (D) • Bạn có 3 thông báo mới')" class="flex flex-col items-center justify-center gap-0.5 flex-1 py-1 text-gray-300 relative">
+                    <div class="w-5 h-5 rounded-full bg-fuchsia-200 text-fuchsia-900 font-bold text-[10px] flex items-center justify-center">D</div>
+                    <span class="text-[10px] font-medium">Hồ sơ</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== 4. NGĂN BÌNH LUẬN ==================== -->
+    <div id="comment-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeCommentDrawer()" class="absolute inset-0 bg-black/50 backdrop-blur-[2px]"></div>
+        <div class="absolute inset-x-0 bottom-0 h-[72vh] rounded-t-3xl md:inset-y-0 md:left-auto md:right-0 md:h-full md:w-full md:max-w-md md:rounded-none bg-white shadow-2xl flex flex-col z-10 transition-transform duration-200">
+            <div class="md:hidden w-10 h-1 bg-gray-300 rounded-full mx-auto mt-2.5"></div>
+            <div class="px-5 py-3.5 md:py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold text-base text-gray-900" id="comment-drawer-title">Bình luận (0)</h3>
+                <button onclick="closeCommentDrawer()" class="p-2 rounded-full hover:bg-gray-100 text-gray-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="comment-list" class="flex-1 overflow-y-auto p-5 space-y-4 custom-scroll"></div>
+
+            <form onsubmit="submitComment(event)" class="p-3.5 sm:p-4 border-t border-gray-100 flex items-center gap-2 bg-gray-50/70 pb-safe">
+                <div class="w-8 h-8 rounded-full bg-fuchsia-200 text-fuchsia-900 font-bold text-xs flex items-center justify-center shrink-0">D</div>
+                <input type="text" id="comment-input" required placeholder="Thêm bình luận của bạn..." class="flex-1 bg-white border border-gray-200 focus:border-pinterest-red rounded-full px-4 py-2 text-sm outline-none">
+                <button type="submit" class="px-4 py-2 rounded-full bg-pinterest-red hover:bg-pinterest-hover text-white font-semibold text-sm transition-colors">
+                    Gửi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 5. MODAL TẠO BÀI ĐĂNG THỐNG NHẤT ==================== -->
+    <div id="create-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-0 md:p-4">
+        <div class="bg-white w-full h-full md:h-auto md:max-w-3xl md:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:max-h-[92vh]">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-display font-bold text-lg text-gray-900">Tạo bài đăng mới trên Twin</h3>
+                    <p class="text-xs text-gray-500">Hỗ trợ Video (tự nhận diện ngang/dọc) hoặc Tin văn bản & ảnh chạy 30s tự chuyển bài</p>
+                </div>
+                <button onclick="closeCreateModal()" class="p-2 rounded-full hover:bg-gray-100 text-gray-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-unified-create" onsubmit="handleUnifiedCreate(event)" class="p-5 space-y-4 overflow-y-auto custom-scroll flex-1">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                    <div class="md:col-span-7 space-y-3.5">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-bold uppercase tracking-wider text-gray-500">Nội dung văn bản / Mô tả *</label>
+                                <span id="detected-mode-pill" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-pinterest-light text-pinterest-red">
+                                    Chế độ: Tin 30s tự Next
+                                </span>
+                            </div>
+                            <textarea id="unified-text-input" rows="3" required oninput="updateUnifiedPreview()" placeholder="Nhập suy nghĩ, trích dẫn (chạy 30s rồi tự Next) hoặc mô tả cho Video của bạn..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-pinterest-red outline-none text-sm resize-none"></textarea>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-500">Đính kèm Video hoặc Hình ảnh (Tùy chọn)</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-gray-200 hover:border-pinterest-red bg-gray-50 hover:bg-pinterest-light/20 cursor-pointer transition-all text-xs font-semibold text-gray-800">
+                                    <i data-lucide="film" class="w-4 h-4 text-pinterest-red shrink-0"></i>
+                                    <span id="unified-video-label" class="truncate">Chọn Video</span>
+                                    <input type="file" id="unified-video-file" accept="video/*" class="hidden" onchange="handleUnifiedVideoFile(this)">
+                                </label>
+
+                                <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-gray-200 hover:border-pinterest-red bg-gray-50 hover:bg-pinterest-light/20 cursor-pointer transition-all text-xs font-semibold text-gray-800">
+                                    <i data-lucide="image" class="w-4 h-4 text-pinterest-red shrink-0"></i>
+                                    <span id="unified-image-label" class="truncate">Chọn Ảnh (Tin 30s)</span>
+                                    <input type="file" id="unified-image-file" accept="image/*" class="hidden" onchange="handleUnifiedImageFile(this)">
+                                </label>
+                            </div>
+
+                            <div class="relative flex items-center">
+                                <input type="url" id="unified-media-url" oninput="handleUnifiedUrlInput(this.value)" placeholder="Hoặc dán đường dẫn Video (.mp4/.webm) hoặc Ảnh..." class="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:border-pinterest-red outline-none text-xs pr-8">
+                                <button type="button" id="clear-media-btn" onclick="clearUnifiedMedia()" title="Gỡ media đính kèm" class="hidden absolute right-2 p-1 rounded-full hover:bg-gray-200 text-gray-500">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="gradient-section">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Màu nền Gradient (cho Tin văn bản 30s)</label>
+                            <div id="gradient-picker" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Hashtag</label>
+                            <input type="text" id="unified-tags-input" value="#twin #fyp #aesthetic" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:border-pinterest-red outline-none text-xs text-gray-600">
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-5 flex flex-col items-center justify-center bg-gray-100 rounded-2xl p-3.5">
+                        <span id="preview-header-label" class="text-[11px] font-semibold text-gray-500 mb-2">Xem trước Tin 30s (tự chuyển bài)</span>
+
+                        <div id="unified-story-preview" class="w-44 aspect-[9/16] rounded-2xl overflow-hidden relative flex flex-col justify-between p-3.5 text-white shadow-lg" style="background: linear-gradient(135deg, #E60023 0%, #8338EC 100%);">
+                            <img id="preview-story-img" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-0">
+                            <div id="preview-story-overlay" class="hidden absolute inset-0 bg-black/45 z-0"></div>
+                            <div class="relative z-10 w-full h-1 bg-white/30 rounded-full overflow-hidden">
+                                <div class="w-1/3 h-full bg-white rounded-full"></div>
+                            </div>
+                            <p id="preview-story-text" class="relative z-10 my-auto text-center font-display font-bold text-xs leading-relaxed text-shadow-crisp">
+                                Nội dung tin của bạn sẽ hiển thị tại đây và tự động chuyển sang bài kế tiếp sau 30 giây...
+                            </p>
+                            <span class="relative z-10 text-[10px] text-white/80 text-center">@ban_user • 30s</span>
+                        </div>
+
+                        <div id="unified-video-preview" class="hidden w-full aspect-[9/16] max-h-72 rounded-2xl overflow-hidden bg-black relative flex items-center justify-center shadow-lg">
+                            <video id="unified-video-player" class="w-full h-full object-contain" autoplay muted loop playsinline onloadedmetadata="handleUnifiedVideoMetadata(this)"></video>
+                            <span id="unified-orientation-badge" class="absolute top-2.5 left-2.5 right-2.5 text-center bg-black/70 text-white text-[10px] font-semibold px-2 py-1 rounded-full backdrop-blur-sm">
+                                Đang nhận diện khung hình...
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeCreateModal()" class="px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100">Hủy</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-semibold bg-pinterest-red hover:bg-pinterest-hover text-white shadow-md shadow-pinterest-red/20 flex items-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span id="unified-submit-label">Đăng lên Twin</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO NHANH -->
+    <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- JavaScript Modules -->
+    <script src="./js/data.js"></script>
+    <script src="./js/app.js"></script>
+</body>
+</html>
